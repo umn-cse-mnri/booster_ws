@@ -23,8 +23,16 @@ def launch_setup(context, *args, **kwargs):
                 'control_freq': float(control_freq),
             }],
         )
-    else:
-        # sim mode (Gazebo/Isaac/MuJoCo)
+    elif mode == 'mock':
+        bridge_node = Node(
+            package='k1_control',
+            executable='mock_bridge.py',
+            name='offline_mock_bridge',
+            namespace=robot_ns,
+            output='screen',
+            parameters=[{'robot_ns': robot_ns}],
+        )
+    elif mode == 'sim':
         bridge_node = Node(
             package='k1_control',
             executable='sim_bridge',
@@ -33,6 +41,8 @@ def launch_setup(context, *args, **kwargs):
             output='screen',
             parameters=[{'robot_ns': robot_ns}],
         )
+    else:
+        raise ValueError(f"Unsupported control bridge mode: {mode}")
 
     return [bridge_node]
 
@@ -42,7 +52,7 @@ def generate_launch_description():
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
             description='Robot namespace'),
         DeclareLaunchArgument('mode', default_value='sim',
-            description='Bridge mode: sim (Gazebo/Isaac/MuJoCo) | real (hardware SDK)'),
+            description='Bridge mode: sim, mock (non-actuating), or real (unverified SDK)'),
         DeclareLaunchArgument('sdk_ip', default_value='192.168.1.100',
             description='Robot SDK IP (real mode only)'),
         DeclareLaunchArgument('control_freq', default_value='50.0',

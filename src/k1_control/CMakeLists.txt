@@ -70,6 +70,7 @@ install(TARGETS sdk_bridge_node
 # Install Python scripts (manually since we're using ament_cmake)
 install(PROGRAMS
   k1_control/sim_bridge_node.py
+  k1_control/mock_bridge.py
   k1_control/joint_state_publisher.py
   DESTINATION lib/${PROJECT_NAME}
 )
