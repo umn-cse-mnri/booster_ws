@@ -1,5 +1,5 @@
 # Copyright (c) 2022-2025, The Isaac Lab Project Developers.
-# Modifications for Booster K1 by thdhyan.
+# Modifications for the Booster K1 workspace.
 # SPDX-License-Identifier: Apache-2.0
 
 """K1 velocity env variant for STUDENT DISTILLATION.

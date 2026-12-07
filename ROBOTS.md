@@ -1,7 +1,7 @@
 # Booster K1 Fleet Configuration
 
 > Generated: 2026-09-02  
-> Workspace: `/home/thakk100/Projects/booster_ws`  
+> Workspace: `~/Projects/booster_ws`
 > WiFi hotspot: **Hello** (iPhone personal hotspot — IPs dynamic, run `/robot-discover` each session)  
 > Last-known subnet: `10.86.36.0/24` (stale — A2/A3 IPs will differ on Hello)  
 > SSH key: `~/.ssh/booster_k1` (ed25519, passwordless ✅)
@@ -38,7 +38,7 @@ OLD TODO: switch laptop to robotics_5G, rescan, fill IPs, pin them (DHCP reserva
 
 | # | Device | SSH Alias | WiFi IP | WiFi Interface | Hostname | Status |
 |---|--------|-----------|---------|----------------|----------|--------|
-| 1 | **Laptop** (dhyan-LOQ) | — | `10.86.36.89` | `wlo1` | dhyan-LOQ | ✅ |
+| 1 | **Laptop** (local-workstation) | — | `10.86.36.89` | `wlo1` | local-workstation | ✅ |
 | 2 | **Router/Gateway** | — | `10.86.36.242` | — | — | ✅ |
 | 3 | **K1 A1** | `boosterk1.a1` | `10.86.36.123` | `wlP1p1s0` | robot | ✅ SSH ✅ |
 | 4 | **K1 A2** | `boosterk1.a2` | `10.86.36.3` | `wlP1p1s0` | robot | ✅ SSH ✅ |
@@ -275,7 +275,7 @@ ROS_DOMAIN_ID=4 ros2 topic list   # → /k1_4/*
 
 ## 6. Workspace SDK Bridge (Your k1_control Package)
 
-Your workspace at `/home/thakk100/Projects/booster_ws/src/k1_control/k1_control/sdk_bridge_node.py` is a stub that bridges ROS2 ↔ SDK. To make it real:
+Your workspace at `~/Projects/booster_ws/src/k1_control/k1_control/sdk_bridge_node.py` is a stub that bridges ROS2 ↔ SDK. To make it real:
 
 ```python
 from boosteros.robots.booster import BoosterRobot

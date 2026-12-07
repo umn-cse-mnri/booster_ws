@@ -1,4 +1,6 @@
 """RSL-RL PPO runners for box pushing (reach, then push)."""
+import os
+
 from isaaclab.utils.configclass import configclass
 
 from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
@@ -15,7 +17,7 @@ class K1PushReachPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     run_name = "p6_push_reach"
     logger = "wandb"
     wandb_project = "booster_k1_soccer_hrl"
-    wandb_entity = "thakk100-dhyan-home"
+    wandb_entity = os.getenv("WANDB_ENTITY") or None
     obs_groups = {"actor": ["teacher"], "critic": ["teacher"]}
 
     actor = RslRlMLPModelCfg(

@@ -11,9 +11,10 @@
 # is kept as docker/Dockerfile.base-nvcr for future 6.x migration.
 #
 # Build (~20 GB of wheels; needs ~40 GB disk):
-#   docker build -f docker/Dockerfile.base -t thdhyan/k1-isaac-base:3.0.0b2 .
-# Push:
-#   docker push thdhyan/k1-isaac-base:3.0.0b2
+#   docker build -f docker/Dockerfile.base -t k1-isaac-base:3.0.0b2 .
+# Push to your own Docker Hub namespace after setting DOCKERHUB_USER:
+#   docker tag k1-isaac-base:3.0.0b2 "$DOCKERHUB_USER/k1-isaac-base:3.0.0b2"
+#   docker push "$DOCKERHUB_USER/k1-isaac-base:3.0.0b2"
 # =============================================================================
 FROM nvcr.io/nvidia/cuda:12.8.1-runtime-ubuntu24.04
 

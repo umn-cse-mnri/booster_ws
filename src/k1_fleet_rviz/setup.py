@@ -19,8 +19,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='thakk100',
-    maintainer_email='thakk100@umn.edu',
+    maintainer='Booster K1 Workspace Maintainers',
+    maintainer_email='maintainers@example.org',
     description='Fleet RViz: 18 camera streams + TF for 6x K1',
     license='Apache-2.0',
     entry_points={

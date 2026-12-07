@@ -9,7 +9,7 @@ description = "RSL-RL velocity locomotion task for Booster K1"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
-authors = [{ name = "thakk100", email = "th.dhyan.us@gmail.com" }]
+authors = [{ name = "Booster K1 Workspace Maintainers", email = "maintainers@example.org" }]
 dependencies = ["isaaclab"]
 
 [tool.setuptools.packages.find]

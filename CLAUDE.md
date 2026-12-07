@@ -88,7 +88,7 @@ Locomotion outputs: `/{robot_ns}/leg_commands` (12-dim action). Head/arm outputs
 ## 5. Build & Source
 
 ```bash
-cd /home/thakk100/Projects/booster_ws
+cd ~/Projects/booster_ws
 colcon build --packages-select k1_interfaces k1_description k1_locomotion ...
 source install/setup.bash
 ```
@@ -113,7 +113,7 @@ For Isaac Sim: launch nodes in a **separate terminal** with the Isaac Sim ROS en
 - **Tags**: Semantic versioning: `v0.N-name` (e.g., `v0.1-base-control`, `v0.2-rough-terrain`)
 - **Submodules**: 
   - **Read-only**: `sdk/booster_robotics_sdk/` — never edit directly
-  - **Editable**: `src/k1_description/assets/` — edit on `thakk100/booster_assets` fork, then PR upstream
+  - **Editable**: `src/k1_description/assets/` — edit on `YOUR_GITHUB_ORG/booster_assets` fork, then PR upstream
 
 Example workflow:
 ```bash
@@ -158,5 +158,5 @@ Do NOT gitignore `models/*.pt` — they are committed via LFS.
 ---
 
 **Last updated**: 2026-08-18  
-**Workspace**: `/home/thakk100/Projects/booster_ws`  
+**Workspace**: `~/Projects/booster_ws`
 **Distro**: ROS2 Jazzy, Python 3.12

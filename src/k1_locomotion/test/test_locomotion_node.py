@@ -12,7 +12,7 @@ Verifies the training-parity contract:
 Requires torch (TorchScript policy load). Skipped automatically on pythons
 without torch (e.g. CI system python) — run under venv-isaac:
   PYTHONPATH=/opt/ros/jazzy/lib/python3.12/site-packages:$PYTHONPATH \
-    /home/thakk100/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
+    ~/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
     -m pytest src/k1_locomotion/test/test_locomotion_node.py -v
 """
 import math

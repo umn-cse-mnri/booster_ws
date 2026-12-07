@@ -4,7 +4,7 @@
   <name>k1_wbc</name>
   <version>0.1.0</version>
   <description>Decoupled whole-body controller stub (Phase 5+). Combines locomotion (12 leg joints) + arm regulation (10 arm joints)</description>
-  <maintainer email="th.dhyan.us@gmail.com">Booster K1</maintainer>
+  <maintainer email="maintainers@example.org">Booster K1</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

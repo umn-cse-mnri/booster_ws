@@ -28,13 +28,13 @@
 #   - clone on feat/velocity-squat (checked in stage 2)
 #   - Phase-1 squat training running as tmux k1_squat_full (or already done)
 #
-# Env overrides: CHAIN_LOGROOT (/export/scratch/thakk100/k1),
+# Env overrides: CHAIN_LOGROOT (/export/scratch/${USER}/k1),
 #   SQUAT_EXPECT_MARKER (default "Learning iteration 4999/5000"),
 #   EXPORT_TIMEOUT / PARITY_TIMEOUT / SMOKE_TIMEOUT seconds.
 # =============================================================================
 set -u
 
-ROOT="${CHAIN_LOGROOT:-/export/scratch/thakk100/k1}"
+ROOT="${CHAIN_LOGROOT:-/export/scratch/${USER}/k1}"
 CLONE="${K1_CLONE:-$ROOT/tmp/booster_ws}"
 LOGROOT="$ROOT/logs"                 # clone logs/ symlinks here (container bind)
 RUNNER="$HOME/run_k1_train.sh"

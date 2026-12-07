@@ -15,19 +15,19 @@ Status: `[ ]` todo · `[~]` in-progress · `[x]` done · `[!]` blocked
   cd ~/Projects/booster_ws
   git init && git add PLAN.md TASKS.md && git commit -m "chore: initial plan and tasks"
   ```
-- [ ] **T0.G2** Create GitHub repo `thakk100/booster_ws`, push
+- [ ] **T0.G2** Create GitHub repo `umn-cse-mnri/booster_ws`, push
   ```bash
-  git remote add origin git@github.com:thakk100/booster_ws.git
+  git remote add origin git@github.com:umn-cse-mnri/booster_ws.git
   git push -u origin main
   ```
 - [ ] **T0.G3** Fork on GitHub UI:
-  - Fork `BoosterRobotics/booster_assets` → `thakk100/booster_assets`
-  - Fork `BoosterRobotics/booster_train` → `thakk100/booster_train`
+  - Fork `BoosterRobotics/booster_assets` → `YOUR_GITHUB_ORG/booster_assets`
+  - Fork `BoosterRobotics/booster_train` → `YOUR_GITHUB_ORG/booster_train`
 - [ ] **T0.G4** Add submodules
   ```bash
   git submodule add git@github.com:BoosterRobotics/booster_robotics_sdk.git sdk/booster_robotics_sdk
-  git submodule add git@github.com:thakk100/booster_assets.git src/k1_description/assets
-  git submodule add git@github.com:thakk100/booster_train.git isaac_tasks/booster_train_ref
+  git submodule add git@github.com:YOUR_GITHUB_ORG/booster_assets.git src/k1_description/assets
+  git submodule add git@github.com:YOUR_GITHUB_ORG/booster_train.git isaac_tasks/booster_train_ref
   ```
 - [ ] **T0.G5** Pin SDK submodule to latest release tag; commit `.gitmodules`
 - [ ] **T0.G6** Enable Git LFS
@@ -187,14 +187,14 @@ Status: `[ ]` todo · `[~]` in-progress · `[x]` done · `[!]` blocked
 - [x] **T6.1.1** Install Isaac Sim 6.1.0 pip → **`~/Projects/IsaacLab-ea/.venv`** (NOT `isaac6/.venv` — that one is owned by a parallel G1_sim session recreating it in loops); disk guard live: **16 GB free** after install + 3.7 GB cache prune
 - [x] **T6.1.2** IsaacLab **v3.0.0-EA** worktree `~/Projects/IsaacLab-ea` (shared checkout stays on `perf-2026-07-06`); `uv sync` = editable workspace members into the venv; our task packages on PYTHONPATH via `scripts/phase6_env.sh` (EA dropped the entry-point group; root-owned egg-info removed)
 - [x] **T6.1.3** `rsl_rl` (lockfile 5.4.1), `ultralytics` 8.4.158, `imageio[ffmpeg]` — installed; reproduce with `scripts/install_phase6_env.sh`
-- [x] **T6.1.4** Rewrite `scripts/start_training.sh` (stale venv path, wrong wandb entity → `thakk100-dhyan-home`)
+- [x] **T6.1.4** Rewrite `scripts/start_training.sh` (stale venv path, configurable W&B entity)
 - [~] **T6.1.5** **Gate G0**: headless Kit 110.3 app launch ✅ + 9 K1 task registrations ✅; velocity 16-env env smoke deferred to **G1** (needs T6.2 migration) → **G1 PASSED 2026-09-22** (`16a6803`)
 
 ### T6.2 — Migrate existing tasks to IsaacLab 3.0 API
 - [x] **T6.2.1** Migration audit per PLAN §2 table (quats WXYZ→XYZW, `ProxyArray.torch`, `write_*_to_sim_index/mask`, `isaaclab train` CLI, `VideoRecorderCfg`, `enable_extension`, actuator renames, contact contracts) — done; deferred by design: `VideoRecorderCfg` → T6.3.6, play scripts → T6.5
 - [x] **T6.2.2** Velocity task migration + **Gate G1**: contact rewards fire (`feet_air_time` > 0); re-validate `flatten_k1_usd.py` on 6.1 importer (drop flatten if IL 3.0 native contact fix suffices) — **PASSED 2026-09-22**: 16 envs × 2 iters rc=0 @ `16a6803`; wandb run `x1ptwkae`; `model_0/1.pt` saved; `feet_air_time`=3e-05 (>0), `feet_slide`=-2.2e-04 → contact fires directly from `K1_22dof.urdf` on the 6.1 importer (**flatten script not on the training path** — kept for reference)
 - [x] **T6.2.3** Kick task migration (OmniReset reset paths use removed `write_root_state_to_sim`) — done: cfg imports+instantiates ✅; mdp restored to authentic `89b13a9` (244-line — earlier LFS restore had landed a stale 210-line object missing `reset_ball_omnireset`) + `write_root_pose/velocity_to_sim_index` + `ProxyArray.torch`; **obs-fn audit DONE 2026-09-22**: all 5 ball/goal obs+reward fns now use `.data.*.torch` (isinstance/as_tensor dance removed), quat convention verified **XYZW** end-to-end vs EA source (`root_quat_w` annotated `QUAT_XYZW_ELEMENT_NAMES`; `quat_apply_inverse` docstring `(x,y,z,w)`) → no rotation fix needed; **kick smoke PASSED 2026-09-22 13:19 dl**: 16 envs × 2 it, GPU0, tmux `k1_p4_kick_smoke`, `GUARD_RC=0`, 0 NaN, 0 pxr, 1.8–2.2 s/it, `model_0/1.pt` saved, `clip_0000.mp4` non-black (mean 157.9 / std 51.1) — **T6.2.3 CLOSED**
-- [x] **T6.2.4** Patch `thakk100/booster_train` fork (`BOOSTER_K1_CFG`) for 3.0 actuator/quat API if needed — done: fork `2879b1a` (`_parse_joint_parameter` → `resolve_joint_parameter`); deprecated `effort_limit_sim`/`velocity_limit_sim` aliases still accepted with warning
+- [x] **T6.2.4** Patch the organization-maintained `booster_train` fork (`BOOSTER_K1_CFG`) for 3.0 actuator/quat API if needed — done: fork `2879b1a` (`_parse_joint_parameter` → `resolve_joint_parameter`); deprecated `effort_limit_sim`/`velocity_limit_sim` aliases still accepted with warning
 
 ### T6.3 — Shared MDP infrastructure
 - [ ] **T6.3.1** Domain randomization: ball position (OmniReset extended ±1.5 m cone, rolling resets 0–1.5 m/s), **ball color palette** (white/orange/hivis/black-panel/red), ball physics (mass/restitution/friction/radius), lighting, camera noise — PLAN §3.1
@@ -204,7 +204,7 @@ Status: `[ ]` todo · `[~]` in-progress · `[x]` done · `[!]` blocked
 - [x] **T6.3.5** **Static deployability test**: assert every `policy`/student obs group references estimator outputs only — no GT ball/goal terms — DONE 2026-09-22: `tests/test_deployability.py` (pure config introspection: iterates all non-Play K1 gym ids → resolves each ObsTerm func → fails on GT blacklist names or `scene["ball"]`/`scene["goal_bar*"]` source patterns; `teacher` group exempt); passes on all 8 tasks (kick's GT ball terms live only in `teacher`, policy = 42-dim blind proprio ✓). Run: `python tests/test_deployability.py`
 - [x] **T6.3.6** Video recorder: every **200 iterations → 30 s clip** → `logs/videos/<run>/iter_XXXX.mp4` + `wandb.Video`; 4 video envs/run; `VideoRecorderCfg` or runner callback (PLAN §3.5) — DONE 2026-09-22 via **EA-native headless Kit viewport recording** (`source='visualizer:kit'`, auto-wired by `apply_video_recording` when `--video` is passed and no recorders are pre-declared). Env cfg pre-sets `sim.visualizer_cfgs = [KitVisualizerCfg(headless=True, origin_type="env", origin_env_index=0, eye=(2.2,-2.2,1.3), lookat=(0,0,0.5), window 640×360)]` — frames env_0's robot; pre-setting it also skips the launcher auto-injection. `fps` auto-resolves to 50 (`1/step_dt`), so CLI `--video_length 1500` = 30 s, `--video_interval 4800` = 200 iters × 24 steps. Clips land `<log_dir>/videos/train/clip_XXXX.mp4`, rsl_rl rglobs them to `wandb.Video` automatically. **PLAN §3.5 deviation (superseded by IL 3.0):** the original "4 dedicated low-res video envs" sensor-camera design is infeasible — IL 3.0's `Camera` forces one render product per env (256 envs → ~1–1.5 GB VRAM → CUDA OOM at first PPO update on the 8 GB GPU); the viewport path renders one frame on demand at capture time instead (zero camera products), G2c smoke verified: rc=0, pxr=0, 40-frame clip non-black with robot framed center
 - [x] **T6.3.7** `scripts/train_guard.sh` watchdog (GPU > 7 GB / RAM < 1 GiB / disk < 5 GB → kill) + `systemd-run --scope MemoryMax=9G` wrapper (PLAN §3.7) — fixed + exercised by G1 smoke and all G2 smoke attempts (ManagedOOMPreference fix landed in `16a6803`); 2026-09-22 hardened: limit must be breached **3 consecutive 5 s samples (15 s sustained, `GUARD_HITS` env)** before kill — a single-sample dip to 1015 MB during first-run RTX shader compilation killed an otherwise-healthy G2 attempt (`GUARD_RC=99`); RAM metric = `MemAvailable`
-- [x] **T6.3.8** wandb project `booster_k1_soccer_hrl` created; run naming `p{1..5}_*` verified in smoke — DONE 2026-09-22: G2 smoke synced as `2026-09-22_08-03-01_p1_basic_teacher` → `https://wandb.ai/thakk100-dhyan-home/booster_k1_soccer_hrl/runs/9mo4u85n`; log_dir `<ts>_p1_basic_teacher` = wandb run name ✓ (agent cfg `experiment_name=run_name=p1_basic_teacher`)
+- [x] **T6.3.8** wandb project `booster_k1_soccer_hrl` created; run naming `p{1..5}_*` verified in smoke — DONE 2026-09-22: G2 smoke synced as `2026-09-22_08-03-01_p1_basic_teacher` → `https://wandb.ai/YOUR_WANDB_ENTITY/booster_k1_soccer_hrl/runs/9mo4u85n`; log_dir `<ts>_p1_basic_teacher` = wandb run name ✓ (agent cfg `experiment_name=run_name=p1_basic_teacher`)
 
 ### T6.4 — Base policies (sequential; each: smoke → train → gate)
 - [x] **T6.4.1** **P1 BASIC teacher** `Isaac-Basic-Teacher-K1-v0`: rough terrain + height scan + foot contacts + `random_body_push`; rewards LOCKED table (9 terms); 256 envs / 2000 it → `p1_basic_teacher` — **G2 smoke PASSED 2026-09-22** (16 envs × 3 it rc=0: obs policy 42 / teacher 233 ✓, 9 locked rewards all logged to wandb ✓, push term registered w/o error ✓, videos ✓, 0 pxr ✓); **G3 Newton smokes PASSED 2026-09-22** (16×3 rc=0, windowed + headless: `newton_mjwarp` + newton backends for Articulation/ContactSensor/RayCaster, clips non-black + motion, headless = 0 window lines); **backend decision (user): PhysX for ALL local runs** — Newton measured 2.5–3× slower @256 (4.8–5.0 vs 1.6–2.1 s/iter) + PhysX→Newton ckpt transfer NaN-explodes (fresh-policy probe passed, 0 NaN); full run **finishing headless from `model_1500.pt`** in tmux `k1_p1_teacher_physx_finish` (launched 09:57 CDT; first attempt 09:49 was killed by an OpenCode server restart → launcher now homes the tmux server in its own systemd scope, restart-proof) → 2000 **DONE 2026-09-22**: finish run GUARD_RC=0 (2000 it, model_3500) + auto-chained ext GUARD_RC=0 (3000 it, 512 envs) → **model_6498.pt**; peak −0.27, final ≈ −17, clips non-black — teacher ckpt for T6.4.2 = `model_6498.pt`
@@ -266,6 +266,6 @@ T5.1→T5.2→T5.3            branch: dev/phase-5
 ### PR Workflow for Upstream Forks
 
 When K1-specific changes to `booster_assets` or `booster_train` stabilize:
-1. Push to `thakk100/booster_assets` (or `booster_train`) fork branch
+1. Push to `YOUR_GITHUB_ORG/booster_assets` (or `booster_train`) fork branch
 2. Open PR to `BoosterRobotics/booster_assets` upstream
 3. After merge, update submodule pin in this repo

@@ -1,4 +1,4 @@
-# Copyright (c) 2026, The Isaac Lab Project Developers. Booster K1 by thdhyan.
+# Copyright (c) 2026, The Isaac Lab Project Developers and Booster K1 contributors.
 # SPDX-License-Identifier: Apache-2.0
 
 """RSL-RL PPO runner config for the K1 P1 BASIC teacher (PLAN §4 P1, run table row 1).
@@ -7,6 +7,8 @@ Runs on the privileged "teacher" obs group (42 noise-free proprio + 187 height s
 + 4 foot contact/slip = 233). The checkpoint feeds the P1 student distillation run.
 Net spec per PLAN: MLP (512, 256, 128), tanh.
 """
+import os
+
 from isaaclab.utils.configclass import configclass
 
 from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
@@ -23,8 +25,7 @@ class K1BasicPPOTeacherRunnerCfg(RslRlOnPolicyRunnerCfg):
     run_name = "p1_basic_teacher"
     logger = "wandb"
     wandb_project = "booster_k1_soccer_hrl"
-    # Verified via `wandb.Api().default_entity` — 'thakk100'/'thdhyan' are not valid entities.
-    wandb_entity = "thakk100-dhyan-home"
+    wandb_entity = os.getenv("WANDB_ENTITY") or None
     # Privileged teacher obs feeds both actor and critic.
     obs_groups = {"actor": ["teacher"], "critic": ["teacher"]}
 

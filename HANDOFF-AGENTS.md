@@ -1,6 +1,6 @@
 # Booster K1 — Two-Agent Handoff (contact-sensor unblock + kick task)
 
-> **Repo:** `/home/thakk100/Projects/booster_ws` (GitHub: `thdhyan/booster_ws`)
+> **Repo:** `~/Projects/booster_ws` (GitHub: `umn-cse-mnri/booster_ws`)
 > **Branch/HEAD:** `dev/phase-0` @ `430190f` "fix(train_student): guard MLPModel.output_std class property for deterministic distillation"
 > **Status:** two parallel agents mid-build, no code landed yet. This doc lets fresh agents (Claude Code / another OpenCode session / a teammate) pick up.
 
@@ -8,11 +8,11 @@
 
 ## Machine / environment (validated — do not change)
 
-- **Venv:** `/home/thakk100/Projects/IsaacLab/.venv-isaac/bin/python` (Isaac Sim 6.0.1, Isaac Lab 3.0.0b2, rsl-rl-lib 5.0.1, torch 2.11.0+cu128, numpy ≥2).
+- **Venv:** `~/Projects/IsaacLab/.venv-isaac/bin/python` (Isaac Sim 6.0.1, Isaac Lab 3.0.0b2, rsl-rl-lib 5.0.1, torch 2.11.0+cu128, numpy ≥2).
 - **Training target:** `cs-zhang-net-01` (alias `zz-bw`), SingularityCE 4.1.1 (no sudo, proot). Proven flow:
-  `~/run_k1_train.sh` + SIF at `/export/scratch/thakk100/k1-train.sif`, logs/env at `/export/scratch/thakk100/k1/`.
+  `~/run_k1_train.sh` + SIF at `/export/scratch/${USER}/k1-train.sif`, logs/env at `/export/scratch/${USER}/k1/`.
   Teacher→student already proven here (velocity task: teacher 5000 it / reward 25.08; student 3000 it / 40.89; final ckpts at
-  `/export/scratch/thakk100/k1/logs/rsl_rl/{k1_velocity_teacher/2026-08-25_22-56-12,k1_velocity_student/2026-08-26_01-23-58}/`).
+  `/export/scratch/${USER}/k1/logs/rsl_rl/{k1_velocity_teacher/2026-08-25_22-56-12,k1_velocity_student/2026-08-26_01-23-58}/`).
 - **HARD RULE: no local training.** Only tiny headless smoke (`--num_envs 16 --max_iterations 2`) locally. Real training = zz-bw. No commits by agents.
 
 ---
@@ -93,7 +93,7 @@ ssh zz-bw 'tmux new -d -s k1kick "K1_GPU=1 ~/run_k1_train.sh --task Isaac-Kick-B
 # CONTACT-REWARD velocity variant (Agent A): MUST commit + push dev/phase-0 first
 # (container clones it at runtime) AND clear the clone cache on zz-bw, else the
 # flattened USD + env changes won't be picked up:
-ssh zz-bw 'rm -rf /export/scratch/thakk100/k1/tmp/booster_ws'
+ssh zz-bw 'rm -rf /export/scratch/${USER}/k1/tmp/booster_ws'
 # then run teacher→student as before.
 ```
 

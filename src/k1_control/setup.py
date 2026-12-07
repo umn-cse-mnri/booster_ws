@@ -12,8 +12,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    author='Booster K1',
-    author_email='th.dhyan.us@gmail.com',
+    author='Booster K1 Workspace Maintainers',
+    author_email='maintainers@example.org',
     description='ROS2 control bridge for Booster K1',
     license='Apache-2.0',
     entry_points={

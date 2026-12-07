@@ -218,9 +218,9 @@ Phase 1-4: locomotion only (12 joints). Phase 5+: full WBC with arm regulation.
 
 | Repo | GitHub URL | Type | Notes |
 |------|-----------|------|-------|
-| `booster_ws` | `github.com/thakk100/booster_ws` | **owned** | This workspace — monorepo for all `k1_*` packages + `isaac_tasks/` |
-| `booster_assets` fork | `github.com/thakk100/booster_assets` | **fork** | K1 URDF/USD tweaks; PR upstream when stable |
-| `booster_train` fork | `github.com/thakk100/booster_train` | **fork** | K1 Isaac Lab task lives here first; PR upstream |
+| `booster_ws` | `github.com/umn-cse-mnri/booster_ws` | **owned** | This workspace — monorepo for all `k1_*` packages + `isaac_tasks/` |
+| `booster_assets` fork | `github.com/YOUR_GITHUB_ORG/booster_assets` | **fork** | K1 URDF/USD tweaks; PR upstream when stable |
+| `booster_train` fork | `github.com/YOUR_GITHUB_ORG/booster_train` | **fork** | K1 Isaac Lab task lives here first; PR upstream |
 | `booster_robotics_sdk` | upstream only | **submodule** (read-only) | Never modify; pin to release tag |
 
 ### Submodule Map (inside `booster_ws/`)
@@ -228,8 +228,8 @@ Phase 1-4: locomotion only (12 joints). Phase 5+: full WBC with arm regulation.
 ```
 .gitmodules
   sdk/booster_robotics_sdk      → github.com/BoosterRobotics/booster_robotics_sdk  @ pinned tag
-  src/k1_description/assets     → github.com/thakk100/booster_assets                @ main
-  isaac_tasks/booster_train_ref → github.com/thakk100/booster_train                 @ main
+  src/k1_description/assets     → github.com/YOUR_GITHUB_ORG/booster_assets                @ main
+  isaac_tasks/booster_train_ref → github.com/YOUR_GITHUB_ORG/booster_train                 @ main
 ```
 
 `src/k1_description/` is an owned package; it imports assets from the submodule at `assets/`.  
@@ -289,14 +289,14 @@ jobs:
 cd ~/Projects/booster_ws
 git init && git add . && git commit -m "chore: initial scaffold"
 
-# 2. Create GitHub repo (thakk100/booster_ws) then:
-git remote add origin git@github.com:thakk100/booster_ws.git
+# 2. Create GitHub repo (umn-cse-mnri/booster_ws) then:
+git remote add origin git@github.com:umn-cse-mnri/booster_ws.git
 git push -u origin main
 
 # 3. Fork upstream repos on GitHub UI, then add submodules:
 git submodule add git@github.com:BoosterRobotics/booster_robotics_sdk.git sdk/booster_robotics_sdk
-git submodule add git@github.com:thakk100/booster_assets.git src/k1_description/assets
-git submodule add git@github.com:thakk100/booster_train.git isaac_tasks/booster_train_ref
+git submodule add git@github.com:YOUR_GITHUB_ORG/booster_assets.git src/k1_description/assets
+git submodule add git@github.com:YOUR_GITHUB_ORG/booster_train.git isaac_tasks/booster_train_ref
 
 # 4. Pin SDK to latest release
 cd sdk/booster_robotics_sdk && git checkout <latest-tag> && cd ../..

@@ -3,23 +3,16 @@
 Real robot bringup — Booster K1 via booster_robotics_sdk.
 
 Usage:
-  ros2 launch k1_bringup real.launch.py robot_ns:=k1_0 sdk_ip:=192.168.1.100
+  This launch is not a validated hardware deployment path.
+  Hardware is disabled unless enable_hardware:=true is explicitly passed.
 
 Prerequisites:
-  - Robot powered on, in safe area (≥ 3m × 3m clear)
-  - Booster Robotics SDK running on robot (firmware ≥ v1.2.0)
-  - Laptop ↔ robot WiFi connectivity (ping < 10ms)
-  - CycloneDDS configured for WiFi interface (see guide_real.md)
+  - See guide_real.md and docs/k1_ros_deployment_plan.md.
 
 Launches:
   1. k1_description: robot_state_publisher (URDF)
-  2. k1_control: sdk_bridge_node (ROS2 ↔ SDK bridge)
-  3. k1_locomotion: locomotion_node (policy inference)
-
-NOTE: sdk_bridge_node.py is currently a STUB — you must implement
-the booster_robotics_sdk integration before this works on hardware.
-See src/k1_control/k1_control/sdk_bridge_node.py and
-sdk/booster_robotics_sdk/example/low_level/ for reference.
+  2. k1_locomotion: locomotion_node (policy inference)
+  3. k1_control: hardware bridge, only when explicitly enabled
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
@@ -35,10 +28,13 @@ def generate_launch_description():
     policy_path = LaunchConfiguration('policy_path')
     use_wbc = LaunchConfiguration('use_wbc')
     control_freq = LaunchConfiguration('control_freq')
+    enable_hardware = LaunchConfiguration('enable_hardware')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
             description='Robot namespace (k1_0..k1_5 for fleet)'),
+        DeclareLaunchArgument('enable_hardware', default_value='false',
+            description='Enable the unverified real-robot bridge (unsafe; default is disabled)'),
         DeclareLaunchArgument('sdk_ip', default_value='192.168.1.100',
             description='Robot SDK IP address (on WiFi)'),
         DeclareLaunchArgument('policy_path', default_value='models/k1_velocity_policy.pt',
@@ -51,13 +47,9 @@ def generate_launch_description():
         # Safety warning
         LogInfo(msg=""),
         LogInfo(msg="=" * 70),
-        LogInfo(msg="⚠️  REAL ROBOT MODE — SAFETY CHECKLIST"),
-        LogInfo(msg="  [ ] Robot in safe, open area (≥ 3m × 3m)"),
-        LogInfo(msg="  [ ] E-stop accessible and tested"),
-        LogInfo(msg="  [ ] Battery > 30%"),
-        LogInfo(msg="  [ ] WiFi latency < 10ms (ping robot IP)"),
-        LogInfo(msg="  [ ] Policy validated in sim (Gazebo/Isaac/MuJoCo)"),
-        LogInfo(msg="  [ ] First cmd_vel will be ZERO — verify before enabling"),
+        LogInfo(msg="REAL ROBOT BRINGUP IS NOT VALIDATED"),
+        LogInfo(msg="Hardware bridge is disabled unless enable_hardware:=true."),
+        LogInfo(msg="Do not enable it for physical-robot operation."),
         LogInfo(msg="=" * 70),
         LogInfo(msg=""),
 
@@ -80,6 +72,7 @@ def generate_launch_description():
                 'mode': 'real',  # tells control.launch.py to use sdk_bridge_node
                 'control_freq': control_freq,
             }.items(),
+            condition=IfCondition(enable_hardware),
         ),
 
         # 3. Locomotion policy node

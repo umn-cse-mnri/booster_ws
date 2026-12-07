@@ -1,4 +1,4 @@
-# Copyright (c) 2026, The Isaac Lab Project Developers. Booster K1 by thdhyan.
+# Copyright (c) 2026, The Isaac Lab Project Developers and Booster K1 contributors.
 # SPDX-License-Identifier: Apache-2.0
 
 """RSL-RL distillation runner config for the K1 P1 BASIC student (PLAN row 2).
@@ -8,6 +8,8 @@ Student (deployable): blind 42-dim obs x 10-step history = 420, MLP (512, 256, 1
 tanh — runs on the robot with joint encoders + IMU only (PLAN §4 P1 student column).
 Launch: ``--task Isaac-Basic-Student-K1-v0 --checkpoint <teacher model.pt>``.
 """
+import os
+
 from isaaclab.utils.configclass import configclass
 
 from isaaclab_rl.rsl_rl import (
@@ -28,7 +30,7 @@ class K1BasicDistillRunnerCfg(RslRlDistillationRunnerCfg):
     run_name = "p1_basic_student"
     logger = "wandb"
     wandb_project = "booster_k1_soccer_hrl"
-    wandb_entity = "thakk100-dhyan-home"
+    wandb_entity = os.getenv("WANDB_ENTITY") or None
     # student <- blind "policy" group (history-stacked by the env cfg),
     # teacher <- privileged "teacher" group (height scan + foot contact/slip)
     obs_groups = {"student": ["policy"], "teacher": ["teacher"]}

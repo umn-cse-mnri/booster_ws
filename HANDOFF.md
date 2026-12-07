@@ -94,7 +94,7 @@ Identical → the reward changes cost nothing; the code stands as committed.
   `~/Projects/booster_ws` is a **dirty `dev/soccer-p3p4` tree — left untouched**).
   Gotcha: `git clone <local path>` makes `origin` the *local* repo, so
   `origin/main` resolved to dl's stale local `main`; re-point with
-  `git remote set-url origin https://github.com/thdhyan/booster_ws.git`.
+  `git remote set-url origin https://github.com/umn-cse-mnri/booster_ws.git`.
 - `~/run_k1_train_dl.sh` (sources `scripts/phase6_env.sh`, `CUDA_VISIBLE_DEVICES=$K1_GPU`,
   `nice -n 10`, `K1_TRAIN_SCRIPT` override).
 - **dl's IsaacLab is v3: `--headless` is NOT a valid flag** — use `--viz none`
@@ -168,7 +168,7 @@ hold videos; each is **Drive-hosted**, e.g. slide 5:
 ```
 
 Reachable through Composio (toolkits `googledrive` + `googleslides` are connected
-for thakk100@umn.edu): `GOOGLESLIDES_PRESENTATIONS_GET` (accepts a `fields`
+for maintainers@example.org): `GOOGLESLIDES_PRESENTATIONS_GET` (accepts a `fields`
 mask), `GOOGLESLIDES_PRESENTATIONS_BATCH_UPDATE` for the insert. Note
 `COMPOSIO_MULTI_EXECUTE_TOOL` needs `sync_response_to_workbench` at the **top
 level**, not per item.
@@ -290,7 +290,7 @@ scripts/train_guard.sh --name gaitfix_smoke -- isaaclab train --rl_library rsl_r
   `teacher (237,)` terms 0–8 with `height_scan` then `phase_clock` last.
 - Event Manager `startup`: `add_base_mass`, `randomize_friction` ✓.
 - `model_0.pt` / `model_1.pt` saved; actor **and** critic first layer
-  `(512, 237)` → **teacher input 237 verified** ✓ (wandb `thakk100-dhyan-home` /
+  `(512, 237)` → **teacher input 237 verified** ✓ (wandb `YOUR_WANDB_ENTITY` /
   `booster_k1_soccer_hrl`).
 
 ### zz-bw (cs-zhang-net-01) — chosen target; teacher retrain RUNNING 2026-10-01
@@ -299,11 +299,11 @@ User picked zz-bw over local/Sparks. Box: 2× RTX PRO 6000 Blackwell (98 GB
 each), `k1-train.sif` present, `~/run_k1_train.sh` runner, home 3 T free,
 `/export/scratch` 198 G free.
 
-- **Clone switched to `main`** (`/export/scratch/thakk100/k1/tmp/booster_ws`).
+- **Clone switched to `main`** (`/export/scratch/${USER}/k1/tmp/booster_ws`).
   It was on `feat/velocity-squat` with a fetch refspec pinned to `dev/phase-0`
   only (that is why `origin/main` was invisible) → refspec fixed to
   `+refs/heads/*:refs/remotes/origin/*`, fetched, 7 dirty rsync'd files
-  **backed up to `/export/scratch/thakk100/k1/dirty_backup_20261001/`** then
+  **backed up to `/export/scratch/${USER}/k1/dirty_backup_20261001/`** then
   hard-reset — all 7 were verified *older* than `origin/main` (4 identical, 3
   only missing today's phase-clock notes), so nothing unique was lost.
   Submodule `booster_train_ref` clean at the recorded pointer (the historical
@@ -311,7 +311,7 @@ each), `k1-train.sif` present, `~/run_k1_train.sh` runner, home 3 T free,
 - **zz-bw 16-env smoke PASSED** (`k1_gaitfix_smoke`, GPU1, 16×2, seed 42):
   0 Tracebacks, `policy (50,)` / `teacher (237,)` with `phase_clock` last,
   `randomize_friction` in the startup Event table, `model_0/1.pt` saved to
-  `/export/scratch/thakk100/k1/logs/rsl_rl/p2_move_teacher/2026-10-01_01-09-27/`.
+  `/export/scratch/${USER}/k1/logs/rsl_rl/p2_move_teacher/2026-10-01_01-09-27/`.
 - **Debug video recorded + frame checked**: `play_record.py --panel_video`,
   session `k1_gaitfix_smokevid` → `isaac_tasks/k1_velocity/videos/gaitfix_smoke.mp4`
   (200 frames × 4 envs) + `gaitfix_smoke_trace.npz`; frame pulled to
@@ -319,8 +319,8 @@ each), `k1-train.sif` present, `~/run_k1_train.sh` runner, home 3 T free,
   on the new obs (robot collapses: it is a 2-iteration checkpoint).
 - **FULL RETRAIN RUNNING**: tmux `k1_gaitfix_teacher`, GPU1,
   `Isaac-Velocity-Rough-K1-Teacher-v0` **4096 envs × 3000 iters, seed 42,
-  `--headless`**, log `/export/scratch/thakk100/k1/gaitfix_teacher.log`,
-  checkpoints → `/export/scratch/thakk100/k1/logs/rsl_rl/p2_move_teacher/<run>/`.
+  `--headless`**, log `/export/scratch/${USER}/k1/gaitfix_teacher.log`,
+  checkpoints → `/export/scratch/${USER}/k1/logs/rsl_rl/p2_move_teacher/<run>/`.
   GPU0 is another user's job (15 GB resident) — **never co-locate on GPU0**.
 
 ### Next steps (in order)
@@ -339,7 +339,7 @@ each), `k1-train.sif` present, `~/run_k1_train.sh` runner, home 3 T free,
      --num_envs 8 --steps 750 --headless --panel_video --cmd 0.5 0 0 \
      --video_out isaac_tasks/k1_velocity/videos/p2_gaitfix_teacher.mp4 \
      --trace_out isaac_tasks/k1_velocity/videos/p2_gaitfix_teacher_trace.npz \
-     >> /export/scratch/thakk100/k1/gaitfix_record.log 2>&1"
+     >> /export/scratch/${USER}/k1/gaitfix_record.log 2>&1"
    scp zz-bw:.../videos/p2_gaitfix_teacher_trace.npz /tmp/opencode/
    python isaac_tasks/k1_velocity/scripts/gait_gate.py /tmp/opencode/p2_gaitfix_teacher_trace.npz
    ```
@@ -431,7 +431,7 @@ currently degraded** — check charge and `booster-daemon-perception` before the
 
 > **Branches:** `dev/soccer-p3p4` (active — holds BOTH tracks; Track A gates landed) ·
 > `dev/phase-6-soccer-hrl` @ `f3000d6` (pushed — policy recordings, docs, videos, exports).
-> **GitHub:** https://github.com/thdhyan/booster_ws · **Plan:** `PLAN_PHASE6_SOCCER_HRL.md` · **Run log:** `TRAINING.md`
+> **GitHub:** https://github.com/umn-cse-mnri/booster_ws · **Plan:** `PLAN_PHASE6_SOCCER_HRL.md` · **Run log:** `TRAINING.md`
 > **Drive:** [policy videos folder](https://drive.google.com/drive/folders/1TDRzuMYN_mFZVrJqN8DiTtwwRT_D5EQy) ·
 > [Slide deck (4 videos embedded)](https://docs.google.com/presentation/d/1KamnVS6DEQMrtXbk9z8Mp5qdG9_XTeqRJZTkRXMexyI/edit)
 
@@ -466,7 +466,7 @@ the student will consume P3 + the vision estimator).
 - **P3 full is TRAINING on spark02**: tmux `k1_spark_p3`, 512 envs × 2000,
   log `scripts/p3.full.train.log`, run
   `logs/rsl_rl/p3_head_track/2026-09-24_14-58-47_p3_head_track/`, W&B
-  [`oavkxiwf`](https://wandb.ai/thakk100-dhyan-home/booster_k1_soccer_hrl/runs/oavkxiwf).
+  [`oavkxiwf`](https://wandb.ai/YOUR_WANDB_ENTITY/booster_k1_soccer_hrl/runs/oavkxiwf).
   At 17:20 UTC it is at iteration 333/2000, mean reward 30.53, with
   `model_300.pt` saved. Current rate is ≈21–22 s/iter; P3 ETA ≈03:30 UTC
   on 25 Sep, and Track A completion including P4 is ≈06:30–08:00 UTC.
@@ -475,7 +475,7 @@ the student will consume P3 + the vision estimator).
 - **P4 teacher 16×3 smoke PASSED** (`P4T_SMOKE_RC=0`,
   `P4T_SMOKE_MARKER=OK`): teacher obs `(55,)`, legs+head action `(14,)`,
   `model_2.pt` + video, W&B smoke
-  [`b4f5ag2d`](https://wandb.ai/thakk100-dhyan-home/booster_k1_soccer_hrl/runs/b4f5ag2d).
+  [`b4f5ag2d`](https://wandb.ai/YOUR_WANDB_ENTITY/booster_k1_soccer_hrl/runs/b4f5ag2d).
   Fixed per-environment goal replication/scoring, added teacher goal obs and
   the locked approach/kick/align shaping terms.
 - Server-side tmux `k1_soccer_chain` waits for P3's explicit
@@ -553,7 +553,7 @@ centroid + progress; teacher-group obs (fully observable by design).
   `git -C isaac_tasks/booster_train_ref checkout -- .`. Parent status hides
   submodule content dirt — check inside the submodule.
 - **Full run:** tmux `k1_squat_full` (GPU1) 4096 envs × 5000 iters, log
-  `/export/scratch/thakk100/k1/squat_full.log`, ETA ~18h45. Gates before
+  `/export/scratch/${USER}/k1/squat_full.log`, ETA ~18h45. Gates before
   Phase 1b: velocity parity ±10%, height MAE <2 cm, done_rate 0.0000, then
   Play-task squat→rise panel video + frame check.
 
@@ -824,8 +824,8 @@ rsync'd to zz-bw, preflight PASS; Phase-1 squat teacher RUNNING on zz-bw:**
   `python tests/test_deployability.py` → currently **HOLDS, 14 tasks**.
 - **Container:** `nvcr.io/nvidia/isaac-lab:3.0.0-beta2-post1`, in-container
   python `/isaac-sim/python.sh`, repo mounted at `/workspace/booster_ws`, wandb
-  project `booster_k1_soccer_hrl` (entity `thakk100-dhyan-home`).
-- **Drive video mirror:** rclone linux-arm64 + `gdrive-thakk100` remote, tmux
+  project `booster_k1_soccer_hrl` (entity `YOUR_WANDB_ENTITY`).
+- **Drive video mirror:** rclone linux-arm64 + `gdrive` remote, tmux
   `k1_gdrive_sync` on spark02 AND spark04 (copies `logs/**/*.mp4` every 10 min).
   Config lives in `~/.config/rclone/rclone.conf` on both.
 - **Server restart lesson (2026-09-24 ~12:55 UTC):** both sparks rebooted and
@@ -859,7 +859,7 @@ rsync'd to zz-bw, preflight PASS; Phase-1 squat teacher RUNNING on zz-bw:**
 
 > **Older handoff (2026-09-22)** — kept below for history.
 > **Date:** 2026-09-22 · **Branch:** `dev/phase-6-soccer-hrl` @ `16a6803` (`main` == `origin/main` @ `88f73fc`, tag `v0.7-phase0-complete` pushed)
-> **GitHub:** https://github.com/thdhyan/booster_ws
+> **GitHub:** https://github.com/umn-cse-mnri/booster_ws
 > **Read first:** `STATE.md` (snapshot) → `PLAN_PHASE6_SOCCER_HRL.md` (the active plan) → `TASKS.md` T6.* (execution list)
 > Supersedes the older two-agent handoff (`HANDOFF-AGENTS.md` — contact-sensor + kick-task jobs **landed**: `faefa3e`, `89b13a9`).
 
@@ -907,7 +907,7 @@ Written this session, approved by user in chat:
 
 ## Phase 6 design (one-paragraph version)
 
-Five policies, all MLP (512,256,128): **P1 stand** and **P2 walk** are *teacher–student* (teacher: rough terrain + height scan + foot contacts; student: blind 10-step history) with **random 20–80 N body-part pushes** so the robot self-balances when shoved at the waist. **P3 head-track** (2-dim head, YOLO-only obs) keeps the ball in the depth camera. **P4 chase&kick** is *teacher–student*: teacher sees true ball/goal, **student sees only the vision estimator** (YOLO bbox + depth → ball pos/vel; rectangular-goal tracker/rememberer → goal pos) — head driven by frozen P3 during rollouts. **P5 HRL manager** (5 Hz) picks among frozen P1–P4 + (vx,vy,wz) params; its student is estimator-only (200-dim history MLP). Rewards are user-approved and LOCKED in the plan — GT allowed only in rewards/teacher obs, never in deployable obs (static test T6.3.5 enforces). Trained sequentially, 256–512 envs, headless, wandb project `booster_k1_soccer_hrl` (entity `thakk100-dhyan-home`), video every 200 iterations.
+Five policies, all MLP (512,256,128): **P1 stand** and **P2 walk** are *teacher–student* (teacher: rough terrain + height scan + foot contacts; student: blind 10-step history) with **random 20–80 N body-part pushes** so the robot self-balances when shoved at the waist. **P3 head-track** (2-dim head, YOLO-only obs) keeps the ball in the depth camera. **P4 chase&kick** is *teacher–student*: teacher sees true ball/goal, **student sees only the vision estimator** (YOLO bbox + depth → ball pos/vel; rectangular-goal tracker/rememberer → goal pos) — head driven by frozen P3 during rollouts. **P5 HRL manager** (5 Hz) picks among frozen P1–P4 + (vx,vy,wz) params; its student is estimator-only (200-dim history MLP). Rewards are user-approved and LOCKED in the plan — GT allowed only in rewards/teacher obs, never in deployable obs (static test T6.3.5 enforces). Trained sequentially, 256–512 envs, headless, wandb project `booster_k1_soccer_hrl` (entity `YOUR_WANDB_ENTITY`), video every 200 iterations.
 
 ---
 
@@ -917,7 +917,7 @@ Five policies, all MLP (512,256,128): **P1 stand** and **P2 walk** are *teacher�
 - Headless only (`--viz none` in IL 3.0).
 - Videos: every 200 iterations, 30 s → `logs/videos/<run>/` + wandb.
 - Never source system ROS2 and Isaac ROS2 together.
-- wandb entity is **`thakk100-dhyan-home`** (never `thakk100`/`thdhyan`).
+- Configure `WANDB_ENTITY` for the intended account; do not hardcode a personal entity.
 
 ## Gotchas carried forward
 
@@ -1043,7 +1043,7 @@ gating of this kind makes the objective **harder**, which is why they ramp.
 ### Running job
 
 `k1_ramp_1m` on zz-bw GPU1, **42 000 iters × 4096 envs**, log
-`/export/scratch/thakk100/k1/ramp_1m.log`, session `k1_ramp_1m`.
+`/export/scratch/${USER}/k1/ramp_1m.log`, session `k1_ramp_1m`.
 Verified live at iteration 10/42000: 0 tracebacks, all 7 ramps registered as
 curriculum terms 2–8, `Mean episode length 20.07` (full episode = the ramp gate
 is open early). Video every 2000 iters. Superseded control `agilepar_teacher`
@@ -1134,7 +1134,7 @@ b (2)` on step 1. Fixed to `(x, y, 0)`; test added for the shape specifically.
 ### Running now
 
 `k1_stride_1m` on zz-bw **GPU 1**, 42 000 iters × 4096 envs, log
-`/export/scratch/thakk100/k1/stride_1m.log`. Verified at iteration 12/42000:
+`/export/scratch/${USER}/k1/stride_1m.log`. Verified at iteration 12/42000:
 0 tracebacks, `phase_locked_stride` firing (−0.0046/step), ~12 s/iter, 6.5 GB, 4 %
 util. ETA at 12 s/iter ≈ **14 days** — the box is loaded (avg 58, 23 users) and SSH
 resets constantly; wrap remote calls in a retry loop, and use
@@ -1216,7 +1216,7 @@ the ratio is itself an unreachable gate.
 ### Running now
 
 `k1_gains`, zz-bw **GPU 1**, **6322 iterations × 8192 envs**, log
-`/export/scratch/thakk100/k1/gains_48h.log`. Smoke: 0 tracebacks, 26.1 s/iter.
+`/export/scratch/${USER}/k1/gains_48h.log`. Smoke: 0 tracebacks, 26.1 s/iter.
 Verified at iteration 13: 0 tracebacks, `phase_locked_stride` firing.
 
 **Gate at ~1000 / ~3000 / ~6000 iterations with `gait_gate.py`.** Realistic
@@ -1512,7 +1512,7 @@ new measured-swing gate before drawing any conclusion from those numbers.
 
 Teacher `models/teacher_s43_4999.pt` (spark02 `p2_move_teacher/2026-10-02_22-52-45`,
 seed 43, the corrected-amplitude run). Copied to zz-bw at
-`/export/scratch/thakk100/k1/models/`, zz-bw synced to `7ee826d` so the student
+`/export/scratch/${USER}/k1/models/`, zz-bw synced to `7ee826d` so the student
 trains under the *same* reward law as its teacher. 512 envs x 1500 iters,
 `distill_supervised.sh` with a stall watchdog.
 
@@ -1655,7 +1655,7 @@ correct answer for a raw GVHMR solve, and it is why the gate exists.
 ### Host access: lambda was granted the spark key
 
 lambda had no ssh config and could not resolve `aim_spark02`/`aim_spark03`; dl had
-a config but the same resolution failure. So `/home/dhyan/.ssh/aim_spark0x` (the
+a config but the same resolution failure. So `~/.ssh/aim_spark0x` (the
 key the laptop itself uses for the spark fleet) was copied to lambda, with a
 config containing **only those two hosts**. The container gets a root-owned copy at
 `/root/k1m_ssh` because ssh refuses a config owned by anyone else. To revoke:

@@ -18,8 +18,8 @@
 #   docker build -f docker/Dockerfile.k1m -t k1m-service:latest .
 # Run (the ssh mount is what lets it reach the stage hosts):
 #   docker run -d --name k1m -p 7861:7860 \
-#     -v /home/thakk100/.ssh:/root/.ssh:ro \
-#     -v /home/thakk100/k1m_out:/data \
+#     -v ~/.ssh:/root/.ssh:ro \
+#     -v ~/k1m_out:/data \
 #     k1m-service:latest
 # =============================================================================
 FROM python:3.12-slim-bookworm

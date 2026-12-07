@@ -1,8 +1,10 @@
 # Booster K1 — RL Policy → Real Robot ROS 2 Deployment Plan
 
-Date: 2026-09-28 · Worktree: `/home/thakk100/Projects/booster_ws` (branch `feat/video-to-motion`)
-Type: research + code inspection. **Nothing was run on hardware.** Everything below is from
-repo inspection + official Booster sources. Items I could not verify are marked **UNVERIFIED**.
+Type: research + code inspection. **Nothing was run on hardware. This is not an
+approved deployment procedure.** Do not execute the proposed hardware tests or
+commands below. Confirm the current interface, firmware requirements, and
+commissioning procedure with Booster before any physical-robot work. Items I
+could not verify are marked **UNVERIFIED**.
 
 ---
 
@@ -63,12 +65,14 @@ repo inspection + official Booster sources. Items I could not verify are marked 
 | Runtime | on the robot: `source /opt/booster/BoosterRos2Interface/install/setup.bash` then `python3 scripts/deploy.py --task <TASK>` | [booster_deploy README](https://github.com/BoosterRobotics/booster_deploy); official [booster_deploy User Guide](https://docs.booster.tech/docs/developer-guide/open-source/booster-deploy/) |
 | Robot-side ROS | ROS 2 **Humble** + `booster_interface` "already installed on the robot" | official booster_deploy User Guide, Prerequisites |
 
-⚠ **Convention conflict (must be resolved on hardware):** our bridge uses `cmd_type=PARALLEL(0)`
-and reads `motor_state_parallel`; official deploy uses `SERIAL(1)` and reads
+⚠ **Convention conflict (must be resolved without commanding a physical robot):**
+the workspace bridge uses `cmd_type=PARALLEL(0)` and reads
+`motor_state_parallel`; official deploy uses `SERIAL(1)` and reads
 `motor_state_serial`. `LowState.msg` carries **both** arrays
 ([LowState.msg](https://raw.githubusercontent.com/BoosterRobotics/booster_robotics_sdk_ros2/main/booster_ros2_interface/msg/LowState.msg)).
 Semantics of PARALLEL vs SERIAL are **UNVERIFIED** (no doc page explains them).
-Test: publish one in each mode, observe which one moves the robot and which state array tracks.
+Resolve this using vendor documentation or a vendor-approved, supervised
+commissioning test; do not experiment with motor commands.
 
 ### 1.3 State topics (robot → us)
 
@@ -335,7 +339,7 @@ Missing checks (concrete):
 
 ---
 
-## 7. Ordered deployment runbook (with abort criteria)
+## 7. Proposed validation sequence (not approved for execution)
 
 Pre-robot (offline, still mandatory):
 - **S0.** Export policy → TorchScript/ONNX. Record: obs terms + order, action scale, default

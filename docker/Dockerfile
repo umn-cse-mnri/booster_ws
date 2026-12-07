@@ -2,7 +2,7 @@
 # STAGE 2 — thin runtime image on top of the pushed stage-1 base.
 #
 # The base (docker/Dockerfile.base) carries Isaac Lab + pinned deps + the
-# entrypoint. This stage exists ONLY to retag a personal base for sharing.
+# entrypoint. This stage adds a thin runtime tag.
 # Workspace source is cloned at RUNTIME — never baked — so one image serves
 # any branch/commit.
 #
@@ -13,13 +13,13 @@
 #
 # No-Docker-Hub workflow: skip this file — run/push Dockerfile.base directly.
 # =============================================================================
-ARG BASE_IMAGE=docker.io/thdhyan/k1-isaac-base:3.0.0b2
+ARG BASE_IMAGE=k1-isaac-base:3.0.0b2
 FROM ${BASE_IMAGE}
 
 USER root
 
 # Runtime defaults (override with docker run -e ...)
-ENV K1_REPO_URL=https://github.com/thdhyan/booster_ws \
+ENV K1_REPO_URL=https://github.com/umn-cse-mnri/booster_ws \
     K1_GIT_BRANCH=dev/phase-0 \
     K1_WORKDIR=/workspace/booster_ws \
     K1_MOUNT_DIR=/workspace/mounts \

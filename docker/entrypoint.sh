@@ -11,7 +11,7 @@
 #   4. exec the training script with the passed CLI args.
 #
 # Env vars:
-#   K1_REPO_URL     default https://github.com/thdhyan/booster_ws
+#   K1_REPO_URL     default https://github.com/umn-cse-mnri/booster_ws
 #   K1_GIT_BRANCH   default main
 #   K1_WORKDIR      default /workspace/booster_ws
 #   K1_USE_MOUNT    1 = skip clone, use K1_WORKDIR as-is (bind-mounted source)
@@ -25,7 +25,7 @@
 # =============================================================================
 set -euo pipefail
 
-K1_REPO_URL="${K1_REPO_URL:-https://github.com/thdhyan/booster_ws}"
+K1_REPO_URL="${K1_REPO_URL:-https://github.com/umn-cse-mnri/booster_ws}"
 K1_GIT_BRANCH="${K1_GIT_BRANCH:-dev/phase-0}"
 K1_WORKDIR="${K1_WORKDIR:-/workspace/booster_ws}"
 K1_MOUNT_DIR="${K1_MOUNT_DIR:-/workspace/mounts}"

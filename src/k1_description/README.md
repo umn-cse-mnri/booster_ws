@@ -29,7 +29,7 @@ The Booster K1 is a 22 DoF humanoid with:
 
 1. Ensure booster_assets submodule is initialized:
    ```bash
-   cd /home/thakk100/Projects/booster_ws
+   cd ~/Projects/booster_ws
    git submodule update --init --recursive
    ```
 
@@ -37,7 +37,7 @@ The Booster K1 is a 22 DoF humanoid with:
 
 3. Build the package:
    ```bash
-   cd /home/thakk100/Projects/booster_ws
+   cd ~/Projects/booster_ws
    colcon build --packages-select k1_description
    ```
 

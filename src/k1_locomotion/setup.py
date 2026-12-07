@@ -16,7 +16,7 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     author='Booster K1',
-    author_email='th.dhyan.us@gmail.com',
+    author_email='maintainers@example.org',
     description='ROS2 locomotion policy node for Booster K1',
     license='Apache-2.0',
     entry_points={

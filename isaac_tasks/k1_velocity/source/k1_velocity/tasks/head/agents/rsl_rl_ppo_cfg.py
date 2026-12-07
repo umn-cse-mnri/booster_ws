@@ -1,4 +1,6 @@
 """RSL-RL PPO runner for P3 head tracking (single-stage, wandb)."""
+import os
+
 from isaaclab.utils.configclass import configclass
 
 from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
@@ -15,7 +17,7 @@ class K1HeadTrackPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     run_name = "p3_head_track"
     logger = "wandb"
     wandb_project = "booster_k1_soccer_hrl"
-    wandb_entity = "thakk100-dhyan-home"
+    wandb_entity = os.getenv("WANDB_ENTITY") or None
     obs_groups = {"actor": ["policy"], "critic": ["policy"]}
 
     actor = RslRlMLPModelCfg(

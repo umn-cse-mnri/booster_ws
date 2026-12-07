@@ -66,7 +66,7 @@ python install CPU torch with:
 or run this node with the venv-isaac interpreter plus the system ROS package
 path (both are Python 3.12):
     PYTHONPATH=/opt/ros/jazzy/lib/python3.12/site-packages:$PYTHONPATH \
-      /home/thakk100/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
+      ~/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
       -m k1_locomotion.locomotion_node --ros-args -p robot_ns:=k1_0
 """
 import math

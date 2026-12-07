@@ -11,6 +11,8 @@ The student checkpoint is the deployment artifact: it runs on the robot with
 only joint encoders + IMU, matching k1_locomotion's node-side history buffer
 (input_mode=stacked).
 """
+import os
+
 from isaaclab.utils.configclass import configclass
 
 from isaaclab_rl.rsl_rl import (
@@ -30,7 +32,7 @@ class K1VelocityDistillRunnerCfg(RslRlDistillationRunnerCfg):
     experiment_name = "p2_move_student"
     logger = "wandb"
     wandb_project = "booster_k1_soccer_hrl"
-    wandb_entity = "thakk100-dhyan-home"
+    wandb_entity = os.getenv("WANDB_ENTITY") or None
     # student <- blind proprioceptive group (history-stacked by the env cfg),
     # teacher <- privileged group (height scan + noise-free proprioception)
     obs_groups = {"student": ["policy"], "teacher": ["teacher"]}

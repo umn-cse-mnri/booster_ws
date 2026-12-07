@@ -24,7 +24,7 @@ Robotics **K1** humanoid (22 DoF) — ROS 2 Jazzy + Isaac Sim 6.0.1 / Isaac Lab
 src/
   k1_interfaces     msgs: JointCommand, LocomotionCommand, RobotStatus, PolicyObs
   k1_description    K1 URDF/xacro + gz_ros2_control blocks + booster_assets submodule
-  k1_control        sim_bridge (JointCommand -> controllers), sdk_bridge stub
+  k1_control        sim_bridge + incomplete, unverified real-robot SDK bridge
   k1_sim_gazebo     Gazebo fleet launch, MuJoCo fleet + RoboCup demo scripts
   k1_sim_isaac      Isaac fleet + ZED stereo capture scripts
   k1_locomotion     policy deployment node (Phase 4)
@@ -38,6 +38,10 @@ sdk/                booster_robotics_sdk (read-only submodule)
 models/             trained policies (Git LFS)
 docs/               research notes + captured imagery
 ```
+
+The `booster_assets` and `booster_train` URLs in `.gitmodules` are
+organization-specific placeholders. Replace them with repositories your team
+can access before running `git submodule update`.
 
 ## RL task families
 
@@ -122,9 +126,9 @@ python3 src/k1_sim_gazebo/scripts/mujoco_robocup_demo.py --capture   # saves doc
 
 ### Isaac Sim fleet + stereo (GPU)
 ```bash
-/home/thakk100/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
+~/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
   src/k1_sim_isaac/scripts/fleet_sim.py --n_robots 2 --headless
-/home/thakk100/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
+~/Projects/IsaacLab/.venv-isaac/bin/python3.12 \
   src/k1_sim_isaac/scripts/stereo_cam_test.py --steps 40
 ```
 Isaac fleet uses the **isaacsim-bundled jazzy rclpy** (env re-exec) — never
@@ -164,13 +168,11 @@ dl (RTX 6000 Ada): RTF ~0.6 with the ZED pair + chase camera streaming
 (~16 Hz), YOLOv8n on CPU keeps up.
 
 ### Real Robot Hardware
-```bash
-ros2 launch k1_bringup real.launch.py robot_ns:=k1_0 sdk_ip:=192.168.1.100
-```
-
-**WARNING**: Ensure robot is powered and in a safe area.
-
-**Full deployment guide**: [`guide_real.md`](guide_real.md) — network setup, policy selection, safety checklist, troubleshooting.
+**Not validated for physical-robot operation.** The hardware bridge is
+disabled by default in `real.launch.py`, and the repository does not yet have a
+verified end-to-end hardware deployment path. Do not enable the bridge or send
+motion commands using this workspace. See [`guide_real.md`](guide_real.md) for
+status and the recommended vendor-supported starting point.
 
 ## Training
 
@@ -247,9 +249,9 @@ saturation, which a pass/fail boolean conceals.
 
 ## Docs
 
-- `guide_real.md` — **real robot deployment guide** (network, policies, safety, troubleshooting)
+- `guide_real.md` — **real-robot deployment status** (current workspace is not hardware-validated)
 - [`docs/k1m.md`](docs/k1m.md) — **video/text → K1 motion workflow** (pipeline, install, GVHMR-on-GB10 notes, known gaps)
-- [`docs/k1_ros_deployment_plan.md`](docs/k1_ros_deployment_plan.md) — **RL policy → real robot ROS 2** plan: verified joint order, topic contract, ordered runbook with abort criteria, ranked blockers
+- [`docs/k1_ros_deployment_plan.md`](docs/k1_ros_deployment_plan.md) — **RL policy → real robot ROS 2** research notes, open questions, and blockers (not an operational runbook)
 - `docs/vr_teleop_k1_plan.md` — **Quest 3 VR teleop** (architecture, gantry, DDS/Cyclone, RTF, next steps)
 - `docs/video_to_motion_plan.md` — **video → K1 motion plan** (GVHMR/GMR/SOMA/MotionBricks
   retargeting, replay vs. RL tracking, staged phases)
