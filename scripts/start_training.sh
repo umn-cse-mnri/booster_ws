@@ -11,7 +11,7 @@
 #   tail -f logs/guard_<name>.log        (full training output)
 #
 # Machine rules enforced here: headless only, ≤512 envs, one guarded run
-# at a time (train_guard.sh), wandb entity thakk100-dhyan-home.
+# at a time (train_guard.sh). Set WANDB_ENTITY to select a W&B account.
 # ============================================================
 set -euo pipefail
 
@@ -44,7 +44,7 @@ fi
 NAME="${NAME:-$TASK}"
 
 export WANDB_PROJECT="${WANDB_PROJECT:-booster_k1_soccer_hrl}"
-export WANDB_ENTITY="${WANDB_ENTITY:-thakk100-dhyan-home}"
+export WANDB_ENTITY="${WANDB_ENTITY:-}"
 export OMNI_KIT_ACCEPT_EULA=YES
 
 mkdir -p "$WS/logs"
@@ -58,6 +58,10 @@ tmux send-keys -t k1_train "scripts/train_guard.sh --name $NAME -- \
 
 echo "Session 'k1_train' started."
 echo "  Task:   $TASK   envs=$NUM_ENVS  iters=$MAX_ITERS  name=$NAME"
-echo "  WandB:  https://wandb.ai/$WANDB_ENTITY/$WANDB_PROJECT"
+if [[ -n "$WANDB_ENTITY" ]]; then
+  echo "  WandB:  https://wandb.ai/$WANDB_ENTITY/$WANDB_PROJECT"
+else
+  echo "  WandB:  using the configured default entity (set WANDB_ENTITY to override)"
+fi
 echo "  Attach: tmux attach -t k1_train"
 echo "  Output: tail -f $WS/logs/guard_$NAME.log"

@@ -7,7 +7,7 @@ Top-level launch entry points for the Booster K1 humanoid robot.
 This package provides launch wrappers for all K1 simulation and deployment modes:
 - **Gazebo Harmonic**: physics-based simulation with ROS2 bridge
 - **Isaac Sim 6.0.1**: visual simulation with real-time rendering
-- **Real Robot**: hardware bring-up via booster_robotics_sdk
+- **Real Robot**: experimental launch entry point only; not validated for hardware
 - **Fleet**: multi-robot coordination (Phase 5)
 - **Validation**: unified policy validation across all backends
 
@@ -66,18 +66,16 @@ Brings up:
 Do NOT source both in the same shell.
 
 ### Real Robot Hardware
-```bash
-ros2 launch k1_bringup real.launch.py robot_ns:=k1_0 sdk_ip:=192.168.1.100
-```
+**Not ready for physical-robot operation.** The current SDK bridge, state inputs,
+mode management, and safety behavior have not been verified as a complete
+deployment path. The launch argument `enable_hardware` defaults to `false`;
+leave it disabled. Do not use this launch file to command a physical robot.
 
-**⚠️ WARNING**: Ensure robot is powered and in a safe, open area (≥ 3m × 3m).
-E-stop must be accessible. See `guide_real.md` for complete deployment guide.
-
-Launches:
-1. k1_description (robot_state_publisher)
-2. k1_control (sdk_bridge_node — **currently a stub**, implement SDK integration)
-3. k1_locomotion (policy inference)
-4. k1_wbc (whole-body controller, optional via `use_wbc:=true`)
+See [guide_real.md](../guide_real.md) for the current status and the
+[deployment investigation](../../docs/k1_ros_deployment_plan.md). For hardware
+deployment, start from Booster's current
+[`booster_deploy`](https://github.com/BoosterRobotics/booster_deploy)
+instructions, not this launch file.
 
 ### Multi-Robot Fleet (Phase 5)
 ```bash
@@ -120,6 +118,7 @@ Supports single-robot and fleet modes, optional keyboard teleop.
 | `sdk_ip` | `192.168.1.100` | Robot SDK IP address |
 | `use_wbc` | `false` | Enable whole-body controller (k1_wbc) |
 | `control_freq` | `50.0` | Control loop frequency (Hz) |
+| `enable_hardware` | `false` | Keep disabled; hardware bridge is unverified |
 
 ### Fleet-specific
 | Argument | Default | Description |

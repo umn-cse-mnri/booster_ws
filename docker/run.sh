@@ -6,7 +6,7 @@
 #   docker/run.sh [options] [-- extra train.py args...]
 #
 # Options:
-#   --image NAME        image to run (default $K1_IMAGE or docker.io/$USER/k1-isaac-train:3.0.0b2)
+#   --image NAME        image to run (default $K1_IMAGE or local k1-isaac-train:3.0.0b2)
 #   --branch NAME       git branch to clone (default dev/phase-0; e.g. dev/phase-0)
 #   --env-file FILE     secrets file (default docker/.env; created from .env.example if missing)
 #   --source            bind-mount THIS checkout instead of cloning (K1_USE_MOUNT=1)
@@ -25,7 +25,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."   # workspace root
 
-IMAGE="${K1_IMAGE:-thdhyan/k1-isaac-train:3.0.0b2}"
+IMAGE="${K1_IMAGE:-k1-isaac-train:3.0.0b2}"
 BRANCH="dev/phase-0"
 ENV_FILE="docker/.env"
 SOURCE_MOUNT=0

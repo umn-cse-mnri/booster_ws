@@ -34,6 +34,10 @@ docker/
 - Accounts/tokens: [wandb](https://wandb.ai/authorize), [HF](https://huggingface.co/settings/tokens),
   GitHub PAT **only if** the repo/submodules are private
 
+The `booster_assets` and `booster_train` submodule URLs in `.gitmodules` use
+`YOUR_GITHUB_ORG` placeholders. Replace them with repositories your team can
+access before initializing the submodules.
+
 ## 1. Secrets (never baked into images)
 
 ```bash
@@ -50,15 +54,24 @@ image layer — safe to push to Docker Hub.
 # stage 1: base (once; ~30-60 min on first build, ~25 GB)
 docker build -f docker/Dockerfile.base \
     --build-arg INSTALL_ROS=1 --build-arg INSTALL_MJLAB=0 \
-    -t thdhyan/k1-isaac-base:3.0.0b2 .
-docker push thdhyan/k1-isaac-base:3.0.0b2
+    -t k1-isaac-base:3.0.0b2 .
 
 # stage 2: thin runtime tag
 docker build -f docker/Dockerfile \
-    --build-arg BASE_IMAGE=docker.io/thdhyan/k1-isaac-base:3.0.0b2 \
-    -t thdhyan/k1-isaac-train:3.0.0b2 .
-docker push thdhyan/k1-isaac-train:3.0.0b2
+    --build-arg BASE_IMAGE=k1-isaac-base:3.0.0b2 \
+    -t k1-isaac-train:3.0.0b2 .
 ```
+
+For Docker Hub, set `DOCKERHUB_USER` to your namespace, then tag and push:
+
+```bash
+docker tag k1-isaac-base:3.0.0b2 "$DOCKERHUB_USER/k1-isaac-base:3.0.0b2"
+docker push "$DOCKERHUB_USER/k1-isaac-base:3.0.0b2"
+docker tag k1-isaac-train:3.0.0b2 "$DOCKERHUB_USER/k1-isaac-train:3.0.0b2"
+docker push "$DOCKERHUB_USER/k1-isaac-train:3.0.0b2"
+```
+
+Set `K1_IMAGE` to your published image when running `docker/run.sh`.
 
 Build args on the base: `INSTALL_ROS=0|1` (ROS 2 Jazzy + teleop pkgs; default 1),
 `INSTALL_MJLAB=0|1` (mjlab from git; default 0), `RSL_RL_VERSION` (default 5.0.1).
@@ -81,7 +94,8 @@ docker/run.sh --source --task Isaac-Velocity-Rough-K1-Teacher-v0
 
 - Checkpoints stream into `./logs/` (bind mount), models into `./models/`.
 - Branch via `--branch` (default `main`); private repos via `GITHUB_TOKEN` in `.env`.
-- WandB runs appear under `booster_k1_locomotion` / `thakk100-dhyan-home`.
+- Set `WANDB_ENTITY` for your own Weights & Biases account; if unset, the W&B
+  client uses its configured default entity.
 
 ## 3. Docker — one-stage alternative (no Docker Hub)
 
@@ -100,7 +114,7 @@ cluster, either build from the `.def` or pull the pushed docker image:
 apptainer build k1-train.sif docker/apptainer/k1_train.def
 
 # option B: pull from docker hub (recommended for clusters)
-apptainer pull k1-train.sif docker://docker.io/thdhyan/k1-isaac-train:3.0.0b2
+apptainer pull k1-train.sif docker://docker.io/YOUR_DOCKERHUB_USER/k1-isaac-train:3.0.0b2
 ```
 
 Run (from a dir containing `logs/`):
@@ -150,4 +164,4 @@ Notes:
 - First wandb run per container prompts for login if `WANDB_API_KEY` is unset —
   set it in `.env` or `WANDB_MODE=offline`.
 - Editing `docker/entrypoint.sh` requires rebuilding the stage-2 image
-  (`docker build -f docker/Dockerfile -t thdhyan/k1-isaac-train:3.0.0b2 .`).
+  (`docker build -f docker/Dockerfile -t k1-isaac-train:3.0.0b2 .`).

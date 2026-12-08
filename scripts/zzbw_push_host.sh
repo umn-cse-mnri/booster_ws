@@ -19,7 +19,7 @@
 #      - the caller waits on the session, then gates the log
 #
 # Log/ckpt paths: the clone's logs/ is a symlink to /workspace/mounts/logs
-# (= host /export/scratch/thakk100/k1/logs) -> checkpoints live host-side
+# (= host /export/scratch/${USER}/k1/logs) -> checkpoints live host-side
 # under $LOGROOT, NOT under <clone>/logs.
 #
 # Usage: zzbw_push_host.sh reach|push
@@ -35,9 +35,9 @@ case "$WHICH" in
     *) echo "usage: zzbw_push_host.sh reach|push" >&2; exit 2 ;;
 esac
 
-CLONE="${K1_CLONE:-/export/scratch/thakk100/k1/tmp/booster_ws}"
-LOGROOT=/export/scratch/thakk100/k1/logs
-LOG="${K1_HOST_LOG:-/export/scratch/thakk100/k1/${WHICH}_push.host.log}"
+CLONE="${K1_CLONE:-/export/scratch/${USER}/k1/tmp/booster_ws}"
+LOGROOT=/export/scratch/${USER}/k1/logs
+LOG="${K1_HOST_LOG:-/export/scratch/${USER}/k1/${WHICH}_push.host.log}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PRE="$HERE/push_preflight.sh"
 [ -f "$PRE" ] || PRE="$CLONE/scripts/push_preflight.sh"

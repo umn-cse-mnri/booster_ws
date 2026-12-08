@@ -1,4 +1,4 @@
-# Copyright (c) 2026, The Isaac Lab Project Developers. Booster K1 by thdhyan.
+# Copyright (c) 2026, The Isaac Lab Project Developers and Booster K1 contributors.
 # SPDX-License-Identifier: Apache-2.0
 
 """K1 P1 BASIC env variant for STUDENT DISTILLATION.

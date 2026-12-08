@@ -1,4 +1,4 @@
-# Copyright (c) 2026, The Isaac Lab Project Developers. Booster K1 by thdhyan.
+# Copyright (c) 2026, The Isaac Lab Project Developers and Booster K1 contributors.
 # SPDX-License-Identifier: Apache-2.0
 
 """Force-variant (P1f / P2f) custom MDP terms.

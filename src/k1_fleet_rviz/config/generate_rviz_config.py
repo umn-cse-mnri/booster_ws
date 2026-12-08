@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate RViz config for 6-robot fleet (18 camera streams + TF + RobotModel)."""
-import os
 import sys
+from pathlib import Path
 
 ROBOTS = ['k1_0', 'k1_1', 'k1_2', 'k1_3', 'k1_4', 'k1_5']
 ALIASES = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3']
@@ -238,11 +238,8 @@ def generate_config():
 
 if __name__ == '__main__':
     config = generate_config()
-    out_dir = os.path.expanduser(
-        '~/Projects/booster_ws/src/k1_fleet_rviz/config'
-    )
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, 'fleet_rviz.rviz')
+    out_dir = Path(__file__).resolve().parent
+    out_path = out_dir / 'fleet_rviz.rviz'
     with open(out_path, 'w') as f:
         f.write(config)
     print(f'Written: {out_path}')

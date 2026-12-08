@@ -17,11 +17,12 @@ import argparse
 import math
 import os
 import sys
+from pathlib import Path
 
 # ── Environment setup ────────────────────────────────────────────────
 os.environ.setdefault("ROS_DOMAIN_ID", "0")
 os.environ.setdefault("CYCLONEDDS_URI",
-                      "file:///home/thakk100/.cyclonedds/cyclonedds.xml")
+                      (Path.home() / ".cyclonedds/cyclonedds.xml").as_uri())
 
 CORE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))), "..")

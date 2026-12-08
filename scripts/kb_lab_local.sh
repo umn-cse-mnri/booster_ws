@@ -8,7 +8,7 @@
 # The script prints live velocity tracking so W/A/S/D/Q/E can be checked against
 # the commanded velocity, and root height so posture is visible.
 set -u
-WS=/home/thakk100/Projects/booster_ws
+WS=~/Projects/booster_ws
 CKPT="$WS/models/k1_teacher_6321_gains.pt"
 cd "$WS" || exit 1
 source scripts/phase6_env.sh

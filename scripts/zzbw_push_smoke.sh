@@ -18,7 +18,7 @@
 # the smoke done. Video lands at <clone>/videos/train/rl-video-step-*.mp4.
 #
 # Usage: zzbw_push_smoke.sh reach|push
-#   Env: K1_SMOKE_LOG (default /export/scratch/thakk100/k1/<stage>_push_smoke.log)
+#   Env: K1_SMOKE_LOG (default /export/scratch/${USER}/k1/<stage>_push_smoke.log)
 #        K1_GPU (run_k1_train default 1), SMOKE_TIMEOUT (default 3600 s)
 # =============================================================================
 set -u
@@ -30,8 +30,8 @@ case "$WHICH" in
     *) echo "usage: zzbw_push_smoke.sh reach|push" >&2; exit 2 ;;
 esac
 
-LOG="${K1_SMOKE_LOG:-/export/scratch/thakk100/k1/${WHICH}_push_smoke.log}"
-CLONE="${K1_CLONE:-/export/scratch/thakk100/k1/tmp/booster_ws}"
+LOG="${K1_SMOKE_LOG:-/export/scratch/${USER}/k1/${WHICH}_push_smoke.log}"
+CLONE="${K1_CLONE:-/export/scratch/${USER}/k1/tmp/booster_ws}"
 RUNNER="$HOME/run_k1_train.sh"
 
 : > "$LOG"

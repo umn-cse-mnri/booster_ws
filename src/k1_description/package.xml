@@ -3,7 +3,7 @@
   <name>k1_description</name>
   <version>0.1.0</version>
   <description>Booster K1 URDF, meshes, and robot description</description>
-  <maintainer email="th.dhyan.us@gmail.com">thakk100</maintainer>
+  <maintainer email="maintainers@example.org">Booster K1 Workspace Maintainers</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>urdf</depend>

@@ -112,7 +112,7 @@ class RLPolicyNode : public BT::SyncActionNode {
 
 ### Step 1: Train Head Tracking Policy
 ```bash
-cd ~/Projects/thdhyan/IsaacLab
+cd ~/Projects/IsaacLab
 ./isaaclab.sh -p source/isaaclab/isaaclab/scripts/rsl_rl/train.py \
     --task Isaac-HeadTracking-K1-v0 \
     --num_envs 4096 \

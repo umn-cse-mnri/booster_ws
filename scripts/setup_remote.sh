@@ -39,7 +39,7 @@ git lfs install >/dev/null 2>&1 || true
 # 2. workspace
 if [ ! -d "$WS/.git" ]; then
     echo "[setup] cloning booster_ws"
-    git clone https://github.com/thdhyan/booster_ws.git "$WS"
+    git clone https://github.com/umn-cse-mnri/booster_ws.git "$WS"
 fi
 cd "$WS"
 git fetch origin >/dev/null 2>&1 || true

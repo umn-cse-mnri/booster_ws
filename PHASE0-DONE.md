@@ -29,7 +29,7 @@ under the robot root. Contact sensors then address them correctly.
 ### To train with contact rewards on zz-bw
 ```bash
 # Clear cached clone so container picks up the new USD + env changes
-ssh zz-bw 'rm -rf /export/scratch/thakk100/k1/tmp/booster_ws'
+ssh zz-bw 'rm -rf /export/scratch/${USER}/k1/tmp/booster_ws'
 
 # Teacher (velocity + contact rewards)
 ssh zz-bw 'tmux new -d -s k1vel_contact "K1_GPU=1 ~/run_k1_train.sh \

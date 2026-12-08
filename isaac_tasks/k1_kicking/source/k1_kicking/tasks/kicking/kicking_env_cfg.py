@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2026, Booster Robotics + thdhyan.
+# Copyright (c) 2025-2026, Booster Robotics and Booster K1 contributors.
 # SPDX-License-Identifier: Apache-2.0
 
 """K1 Kicking — train a policy to kick a ball forward.

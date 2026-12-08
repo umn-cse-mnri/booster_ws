@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launch the dl parallel batch:  run ON dl  (ssh dl 'bash -s' < this).
-#   1. rclone folder gdrive-dhyan:Booster/logs + persistent sync tmux session
+#   1. rclone folder gdrive:Booster/logs + persistent sync tmux session
 #      (mirrors $WS/logs — guard logs, checkpoints, videos — every 10 min)
 #   2. P2 velocity teacher 512x3000 on GPU2  (fresh, no ckpt dependency)
 #   3. supervisor tmux session: chains the P1 EXTENSION (512 envs, 3000 iters,
@@ -17,15 +17,15 @@ COMMON="GPU_MAX_MB=30000 MEM_MAX_GB=64 SWAP_MAX_GB=64 DISK_PATH=$HOME"
 mkdir -p "$WS/logs"
 
 # --- 1. GDrive sync ---------------------------------------------------------
-if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -q '^gdrive-dhyan:'; then
-    rclone mkdir gdrive-dhyan:Booster/logs 2>/dev/null || true
+if command -v rclone >/dev/null && rclone listremotes 2>/dev/null | grep -q '^gdrive:'; then
+    rclone mkdir gdrive:Booster/logs 2>/dev/null || true
     if ! tmux has-session -t k1_gdrive_sync 2>/dev/null; then
         tmux new-session -d -s k1_gdrive_sync \
-            "while :; do rclone copy --transfers 4 --checkers 8 --exclude .wandb_key '$WS/logs' gdrive-dhyan:Booster/logs --log-level ERROR; sleep 600; done; exec bash"
-        echo "gdrive sync session: k1_gdrive_sync -> gdrive-dhyan:Booster/logs (10 min cadence)"
+            "while :; do rclone copy --transfers 4 --checkers 8 --exclude .wandb_key '$WS/logs' gdrive:Booster/logs --log-level ERROR; sleep 600; done; exec bash"
+        echo "gdrive sync session: k1_gdrive_sync -> gdrive:Booster/logs (10 min cadence)"
     fi
 else
-    echo "WARN: no gdrive-dhyan rclone remote — skipping GDrive sync" >&2
+    echo "WARN: no gdrive rclone remote — skipping GDrive sync" >&2
 fi
 
 # --- 2. P2 teacher on GPU2 (fresh, independent of P1) -----------------------

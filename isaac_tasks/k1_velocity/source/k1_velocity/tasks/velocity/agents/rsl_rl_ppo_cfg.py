@@ -3,6 +3,8 @@
 Uses the rsl-rl >= 4.0 model-based schema (actor/critic as RslRlMLPModelCfg)
 matching Isaac Lab 3.0; the old `policy: RslRlPpoActorCriticCfg` field is deprecated.
 """
+import os
+
 from isaaclab.utils.configclass import configclass
 
 from isaaclab_rl.rsl_rl import RslRlMLPModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
@@ -23,8 +25,7 @@ class K1VelocityPPORunnerCfg(RslRlOnPolicyRunnerCfg):
     experiment_name = "k1_velocity_rough"
     logger = "wandb"
     wandb_project = "booster_k1_soccer_hrl"
-    # Verified via `wandb.Api().default_entity` — 'thakk100'/'thdhyan' are not valid entities.
-    wandb_entity = "thakk100-dhyan-home"
+    wandb_entity = os.getenv("WANDB_ENTITY") or None
     # Blind proprioceptive policy: single "policy" obs group feeds both actor and critic.
     obs_groups = {"actor": ["policy"], "critic": ["policy"]}
 

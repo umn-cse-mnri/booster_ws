@@ -119,7 +119,7 @@ Runs inside the env as an obs provider for the **deployable (student) groups** o
 - ⚠️ "200 episodes" is ambiguous (with 256–512 envs, 200 episodes fire every few seconds) → **interpreted as every 200 iterations**; configurable `--video_interval`.
 
 ### 3.6 WandB
-- Entity `thakk100-dhyan-home`, **new project `booster_k1_soccer_hrl`**.
+- Entity `YOUR_WANDB_ENTITY`, **new project `booster_k1_soccer_hrl`**.
 - One run per training: `p1_basic_teacher`, `p1_basic_student`, `p2_move_teacher`, `p2_move_student`, `p3_head_track`, `p4_chase_kick`, `p5_hrl_teacher`, `p5_hrl_student`.
 
 ### 3.7 PC guardrails (user requirement — do not crash this box)
@@ -312,7 +312,7 @@ Options P1–P4 frozen during P5 training. `random_body_push` enabled.
 |---|---|
 | 8 GB VRAM OOM (cameras + terrain) | env caps, camera subsets, guard watchdog kills at 7 GB |
 | IL 3.0-EA is Early Access (APIs still shifting) | pin tag, separate worktree, fall back to `release/3.0.0` branch (49 fixes) |
-| `booster_train` fork incompatible (actuator/quat changes) | patch our fork `thakk100/booster_train`, not the wheel |
+| `booster_train` fork incompatible (actuator/quat changes) | patch the organization-maintained fork, not the wheel |
 | YOLO `sports ball` fails on stylized colors | auto-labeled fine-tune from sim frames (free labels) |
 | Estimator domain gap (sim occlusion/noise ≠ real Booster depth cam) | estimator-model trained-in noise range + randomized latency/dropout; G2.5/G3/G5 all evaluate estimator-only; real-camera eval is G6 |
 | YOLO @50 Hz unaffordable on 4060 | detector runs @10 Hz (hold-between), estimator-model covers non-camera envs |

@@ -9,7 +9,7 @@
 #
 # One-time build (tmux, 20-40 min under proot; needs k1_train.def +
 # entrypoint.sh in the same dir):
-#   export PATH="$HOME/bin:$PATH" SCRATCH=/export/scratch/thakk100
+#   export PATH="$HOME/bin:$PATH" SCRATCH=/export/scratch/${USER}
 #   export SINGULARITY_TMPDIR=$SCRATCH/sing-tmp SINGULARITY_CACHEDIR=$SCRATCH/sing-cache
 #   cd ~/k1build && singularity build $SCRATCH/k1-train.sif k1_train.def
 #
@@ -28,7 +28,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRATCH=/export/scratch/thakk100
+SCRATCH="${SCRATCH:-/export/scratch/${USER}}"
 SIF=$SCRATCH/k1-train.sif
 RUN=$SCRATCH/k1                 # local NVMe ext4: clone(/tmp) + home + outputs
 GPU=${K1_GPU:-1}                # GPU1 shared w/ own cosmos3 kernel (decision 2026-08-25)

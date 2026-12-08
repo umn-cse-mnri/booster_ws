@@ -1,7 +1,7 @@
 # STATE — Booster K1 Workspace
 
 > **Snapshot:** 2026-09-22 06:45 · **Branch:** `dev/phase-6-soccer-hrl` @ `16a6803`
-> **GitHub:** `git@github.com:thdhyan/booster_ws.git`
+> **GitHub:** `git@github.com:umn-cse-mnri/booster_ws.git`
 > Companion docs: `PLAN.md` (original), `PLAN_MULTILAYER.md` (soccer architecture),
 > `PLAN_PHASE6_SOCCER_HRL.md` (current phase plan), `TASKS.md`, `HANDOFF.md`, `PHASE0-DONE.md`
 
@@ -38,13 +38,13 @@
 ## 3. What is broken / missing right now
 
 1. ~~No working Python training environment.~~ **RESOLVED (T6.1):** `~/Projects/IsaacLab-ea/.venv` = Isaac Sim 6.1.0 + IsaacLab v3.0.0-EA + torch 2.11.0+cu128 (CUDA OK) + rsl_rl + ultralytics + wandb; **Gate G0 passed** (headless Kit 110.3 launch). Task packages load via `scripts/phase6_env.sh` PYTHONPATH; 9 K1 tasks register. Old envs (`.venv-isaac`, conda `isaac`) remain deleted; `IsaacLab/isaac6/.venv` belongs to a parallel G1_sim session — hands off.
-2. ~~`scripts/start_training.sh` is stale~~ **RESOLVED (T6.1.4):** rewritten — venv path + entity `thakk100-dhyan-home`. Note: the canonical launch is now the unified CLI via `train_guard.sh` (see `HANDOFF.md`), which supersedes both `start_training.sh` and the old `scripts/train.py` wrappers.
+2. ~~`scripts/start_training.sh` is stale~~ **RESOLVED (T6.1.4):** rewritten — venv path + configurable `WANDB_ENTITY`. Note: the canonical launch is now the unified CLI via `train_guard.sh` (see `HANDOFF.md`), which supersedes both `start_training.sh` and the old `scripts/train.py` wrappers.
 3. **zz-bw (HPC training target) unreachable** — `ssh zz-bw` timed out (exit 124). The proven `~/run_k1_train.sh` + SIF flow cannot be used until the network recovers. `run_k1_train.sh` is not on this machine.
 4. **No `k1_head_tracking` / `k1_kicking` packages** — just lone draft env-cfg files, unregistered, no agents or train scripts.
 5. **IsaacLab 2.x→3.0-EA API migration not started** — see PLAN_PHASE6 §3 for the breaking-change list (quats WXYZ→XYZW, `ProxyArray`, `write_*_index/mask`, new `isaaclab train` CLI, `RecordVideo` removed → `VideoRecorderCfg`, importer now nests bodies).
 6. **YOLO** — ✅ `ultralytics` 8.4.158 installed (T6.1); ball detector logic still to be written (T6.3).
 
-## 4. Hardware / resource budget (local box `dhyan-LOQ`)
+## 4. Hardware / resource budget (local box `local-workstation`)
 
 | Resource | Value | Budget for training |
 |---|---|---|
@@ -61,7 +61,7 @@
 
 ## 5. WandB
 
-- Entity: **`thakk100-dhyan-home`** (`thakk100` / `thdhyan` are invalid).
+- Configure `WANDB_ENTITY` for the intended Weights & Biases account.
 - Existing project: `booster_k1_locomotion` (cached login present in `~/.cache/wandb`).
 - Phase 6 project (planned): `booster_k1_soccer_hrl` — all 4 base policies + HRL top-level, one run per policy, videos logged as media.
 

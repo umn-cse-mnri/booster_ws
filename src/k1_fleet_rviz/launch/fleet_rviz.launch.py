@@ -13,6 +13,7 @@ Usage:
     ros2 launch k1_fleet_rviz fleet_rviz.launch.py robots:="k1_0,k1_1,k1_2"
 """
 import os
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess, LogInfo
 from launch.substitutions import LaunchConfiguration
@@ -33,18 +34,16 @@ ROBOTS = {
     'k1_5': {'alias': 'B3', 'ip': '10.86.36.248'},
 }
 
-URDF_PATH = os.path.expanduser(
-    '~/Projects/booster_ws/src/k1_description/assets/K1_22dof.urdf'
+URDF_PATH = os.path.join(
+    get_package_share_directory('k1_description'),
+    'assets',
+    'K1_22dof.urdf',
 )
-
-RVIZ_CONFIG = os.path.expanduser(
-    '~/Projects/booster_ws/install/k1_fleet_rviz/share/k1_fleet_rviz/config/fleet_rviz.rviz'
+RVIZ_CONFIG = os.path.join(
+    get_package_share_directory('k1_fleet_rviz'),
+    'config',
+    'fleet_rviz.rviz',
 )
-# Fallback to source if install not yet available
-if not os.path.exists(RVIZ_CONFIG):
-    RVIZ_CONFIG = os.path.expanduser(
-        '~/Projects/booster_ws/src/k1_fleet_rviz/config/fleet_rviz.rviz'
-    )
 
 
 def _read_urdf():
@@ -82,25 +81,17 @@ def launch_setup(context, *args, **kwargs):
     actions = []
 
     # ── 1. Domain relay nodes (one process per robot) ────────────────
-    relay_script = os.path.expanduser(
-        '~/Projects/booster_ws/install/k1_fleet_rviz/lib/k1_fleet_rviz/domain_relay'
-    )
-    if not os.path.exists(relay_script):
-        relay_script = os.path.expanduser(
-            '~/Projects/booster_ws/src/k1_fleet_rviz/k1_fleet_rviz/domain_relay.py'
-        )
-
-    for ns, cfg in ROBOTS.items():
+    for ns in ROBOTS:
         if ns not in active:
             continue
 
-        relay_proc = ExecuteProcess(
-            cmd=[
-                'python3', relay_script,
-                '--ros-args',
-                '-p', f'robot_ns:={ns}',
-                '-p', 'source_domain:=0',  # all robots publish in domain 0
-            ],
+        relay_proc = Node(
+            package='k1_fleet_rviz',
+            executable='domain_relay',
+            parameters=[{
+                'robot_ns': ns,
+                'source_domain': 0,
+            }],
             output='screen',
             name=f'relay_{ns}',
         )

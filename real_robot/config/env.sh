@@ -22,4 +22,4 @@ LOCAL_BAG_DIR="${LOCAL_BAG_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # Uncomment one, matching the machine you are on.
 # source /opt/ros/humble/setup.bash      # dl
 # source /opt/ros/jazzy/setup.bash       # laptop
-# source /home/thakk100/Projects/booster_ws/install/setup.bash   # colcon workspace
+# source ~/Projects/booster_ws/install/setup.bash   # colcon workspace
