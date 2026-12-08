@@ -1,15 +1,15 @@
-"""Static safety guard for the real-robot launch entry point.
+"""Static safety guards for the real-robot and control build paths.
 
-This test intentionally does not import or execute ROS launch actions.
+These tests intentionally do not import or execute ROS launch actions.
 """
 import ast
 from pathlib import Path
 
 
-REAL_LAUNCH = (
-    Path(__file__).resolve().parents[1]
-    / "src/k1_bringup/launch/real.launch.py"
-)
+ROOT = Path(__file__).resolve().parents[1]
+REAL_LAUNCH = ROOT / "src/k1_bringup/launch/real.launch.py"
+BRINGUP_SETUP = ROOT / "src/k1_bringup/setup.py"
+CONTROL_CMAKE = ROOT / "src/k1_control/CMakeLists.txt"
 
 
 def test_hardware_bridge_is_disabled_by_default():
@@ -48,3 +48,46 @@ def test_hardware_bridge_is_disabled_by_default():
         if keyword.arg == "condition"
     )
     assert ast.unparse(condition) == "IfCondition(enable_hardware)"
+
+
+def test_bringup_package_installs_sim_validate_launch():
+    setup_text = BRINGUP_SETUP.read_text()
+    assert "launch/sim_validate.launch.py" in setup_text
+
+
+def test_control_sdk_dependency_is_conditional():
+    cmake_text = CONTROL_CMAKE.read_text()
+    assert "if(IS_DIRECTORY \"${BOOSTER_SDK_INCLUDE}\" AND EXISTS \"${BOOSTER_SDK_LIB}\")" in cmake_text
+    assert "message(FATAL_ERROR" not in cmake_text
+
+
+def test_description_launch_uses_substitution_composition():
+    view_launch = ROOT / "src/k1_description/launch/view_robot.launch.py"
+    source = view_launch.read_text()
+    assert "LaunchConfiguration('robot_ns') + '/'" not in source
+    assert "[LaunchConfiguration('robot_ns'), '/']" in source
+
+
+def test_real_launch_disables_optional_visualization():
+    source = REAL_LAUNCH.read_text()
+    assert "'use_rviz': 'false'" in source
+
+
+def test_real_launch_disables_policy_by_default():
+    tree = ast.parse(REAL_LAUNCH.read_text())
+    policy_args = [
+        call for call in ast.walk(tree)
+        if isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Name)
+        and call.func.id == "DeclareLaunchArgument"
+        and call.args
+        and isinstance(call.args[0], ast.Constant)
+        and call.args[0].value == "enable_policy"
+    ]
+    assert len(policy_args) == 1
+    default_value = next(
+        keyword.value for keyword in policy_args[0].keywords
+        if keyword.arg == "default_value"
+    )
+    assert isinstance(default_value, ast.Constant)
+    assert default_value.value == "false"
