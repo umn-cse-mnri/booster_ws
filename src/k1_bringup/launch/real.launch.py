@@ -29,6 +29,7 @@ def generate_launch_description():
     use_wbc = LaunchConfiguration('use_wbc')
     control_freq = LaunchConfiguration('control_freq')
     enable_hardware = LaunchConfiguration('enable_hardware')
+    enable_policy = LaunchConfiguration('enable_policy')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -43,6 +44,8 @@ def generate_launch_description():
             description='Enable whole-body controller (k1_wbc)'),
         DeclareLaunchArgument('control_freq', default_value='50.0',
             description='Control loop frequency (Hz)'),
+        DeclareLaunchArgument('enable_policy', default_value='false',
+            description='Enable locomotion policy inference (requires PyTorch and a valid policy)'),
 
         # Safety warning
         LogInfo(msg=""),
@@ -58,7 +61,7 @@ def generate_launch_description():
             PythonLaunchDescriptionSource([
                 PathJoinSubstitution([FindPackageShare('k1_description'), 'launch', 'view_robot.launch.py'])
             ]),
-            launch_arguments={'robot_ns': robot_ns}.items(),
+            launch_arguments={'robot_ns': robot_ns, 'use_rviz': 'false'}.items(),
         ),
 
         # 2. SDK bridge (ROS2 JointCommand → booster_robotics_sdk → real robot)
@@ -89,6 +92,7 @@ def generate_launch_description():
                 'odom_topic': 'odom',
                 'input_mode': 'latest',
             }.items(),
+            condition=IfCondition(enable_policy),
         ),
 
         # 4. Optional: Whole-body controller

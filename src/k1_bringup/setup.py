@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name + '/launch', [
             'launch/sim_gazebo.launch.py',
             'launch/sim_isaac.launch.py',
+            'launch/sim_validate.launch.py',
             'launch/real.launch.py',
             'launch/fleet.launch.py',
         ]),
