@@ -15,7 +15,7 @@ Launches:
   3. k1_control: hardware bridge, only when explicitly enabled
 """
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
@@ -37,6 +37,7 @@ def generate_launch_description():
     commission_forward_limit = LaunchConfiguration('commission_forward_limit')
     commission_lateral_limit = LaunchConfiguration('commission_lateral_limit')
     commission_yaw_limit = LaunchConfiguration('commission_yaw_limit')
+    profile = LaunchConfiguration('profile')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -67,6 +68,9 @@ def generate_launch_description():
             description='Maximum commissioned lateral velocity'),
         DeclareLaunchArgument('commission_yaw_limit', default_value='0.0',
             description='Maximum commissioned yaw velocity'),
+        DeclareLaunchArgument('profile', default_value='default',
+            description='Staged launch profile: default, state-only, prepared-hold, policy-monitor, suspended-policy, custom-policy'),
+        OpaqueFunction(function=launch_preflight),
 
         # Safety warning
         LogInfo(msg=""),
@@ -132,3 +136,30 @@ def generate_launch_description():
             condition=IfCondition(use_wbc),
         ),
     ])
+
+
+def launch_preflight(context, *args, **kwargs):
+    profile = LaunchConfiguration('profile').perform(context)
+    hardware = LaunchConfiguration('enable_hardware').perform(context).lower() == 'true'
+    motion = LaunchConfiguration('enable_motion').perform(context).lower() == 'true'
+    prepare = LaunchConfiguration('enable_prepare').perform(context).lower() == 'true'
+    policy = LaunchConfiguration('enable_policy').perform(context).lower() == 'true'
+    monitor = LaunchConfiguration('monitor_policy').perform(context).lower() == 'true'
+    custom = LaunchConfiguration('enable_custom').perform(context).lower() == 'true'
+
+    values = (hardware, motion, prepare, policy, monitor, custom)
+    profile_rules = {
+        'default': lambda v: not any(v),
+        'state-only': lambda v: v == (True, False, False, False, False, False),
+        'prepared-hold': lambda v: v == (True, True, True, False, False, False),
+        'policy-monitor': lambda v: v == (True, False, False, True, True, False),
+        'suspended-policy': lambda v: v == (True, True, True, True, False, False),
+        'custom-policy': lambda v: v == (True, True, True, True, False, True),
+    }
+    if profile not in profile_rules:
+        raise RuntimeError(f"unknown real launch profile: {profile}")
+    if not profile_rules[profile](values):
+        raise RuntimeError(
+            f"REAL_LAUNCH_PREFLIGHT=BLOCK profile={profile} "
+            "does not match staged hardware/motion/prepare/policy/monitor/custom values")
+    return []
