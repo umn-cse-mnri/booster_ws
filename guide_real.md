@@ -29,6 +29,10 @@ The [ROS deployment investigation](docs/k1_ros_deployment_plan.md) records
 repository findings and open questions. It is research, **not an approved
 hardware runbook**.
 
+The [real-robot launch validation plan](docs/real_robot_launch_validation.md)
+defines the staged offline, state-only, suspended, and policy commissioning
+sequence that should precede physical use.
+
 ## Work required before this workspace can be used
 
 1. Select and document a vendor-supported command/state interface and target
