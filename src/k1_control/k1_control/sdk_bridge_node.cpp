@@ -60,6 +60,7 @@ public:
     low_state_timeout_ = declare_parameter<double>("low_state_timeout", 0.2);
     command_timeout_ = declare_parameter<double>("command_timeout", 0.5);
     max_joint_velocity_ = declare_parameter<double>("max_joint_velocity", 1.0);
+    enable_prepare_ = declare_parameter<bool>("enable_prepare", false);
 
     joint_state_pub_ = create_publisher<sensor_msgs::msg::JointState>("/" + ns_ + "/joint_states", 10);
     imu_pub_ = create_publisher<sensor_msgs::msg::Imu>("/" + ns_ + "/imu", 10);
@@ -99,7 +100,7 @@ public:
       1s, [this]() { publishStatus(); });
 
     // Safe default: enter Prepare only. Custom must be explicitly enabled.
-    if (enable_motion_) {
+    if (enable_prepare_) {
       const int32_t rc = loco_client_->ChangeMode(booster::robot::RobotMode::kPrepare);
       RCLCPP_WARN(get_logger(), "Requested Prepare mode (ChangeMode rc=%d)", rc);
     }
@@ -319,6 +320,11 @@ private:
       booster::robot::b1::GetStatusResponse status;
       if (loco_client_->GetStatus(status) == 0) {
         reported_mode = modeName(status.current_mode_);
+        prepare_confirmed_ = status.current_mode_ == booster::robot::RobotMode::kPrepare;
+        if (prepare_confirmed_ && !prepare_ramp_started_at_.has_value()) {
+          prepare_ramp_started_at_ = std::chrono::steady_clock::now();
+          ramp_start_pos_ = last_pos_;
+        }
       }
     }
 
@@ -331,7 +337,8 @@ private:
       + " low_state=" + std::string(low_state_fresh ? "fresh" : "stale")
       + " posture=" + (projected_gravity_z_ <= -0.5f ? std::string("upright") : std::string("tilted") )
       + " fall=" + fallName(fall_state_)
-      + " mode=" + reported_mode;
+      + " mode=" + reported_mode
+      + " prepare=" + std::string(prepare_confirmed_ ? "confirmed" : "unconfirmed");
     bridge_status_pub_->publish(status_msg);
 
     std_msgs::msg::Bool allowed_msg;
@@ -349,6 +356,16 @@ private:
     if (!loco_client_ || !enable_motion_) return;
     const int32_t rc = loco_client_->ChangeMode(booster::robot::RobotMode::kDamping);
     RCLCPP_ERROR(get_logger(), "Safety abort: requested Damping (ChangeMode rc=%d)", rc);
+  }
+
+  void rampToPreparePose()
+  {
+    if (!prepare_confirmed_ || !prepare_ramp_started_at_.has_value()) return;
+    const auto elapsed = std::chrono::steady_clock::now() - *prepare_ramp_started_at_;
+    const float alpha = std::clamp(std::chrono::duration<float>(elapsed).count() / 1.0f, 0.0f, 1.0f);
+    for (size_t i = 0; i < kJointCntK1; ++i) {
+      last_pos_[i] = ramp_start_pos_[i] * (1.0f - alpha) + prepare_pose_[i] * alpha;
+    }
   }
 
   void publishHold(bool policy_enabled)
@@ -400,6 +417,14 @@ private:
       return;
     }
 
+    if (enable_prepare_) {
+      rampToPreparePose();
+      if (!prepare_confirmed_ && !allow_custom_) {
+        publishHold(false);
+        return;
+      }
+    }
+
     if (allow_custom_) {
       booster::robot::b1::GetModeResponse response;
       if (loco_client_->GetMode(response) == 0 && response.mode_ != booster::robot::RobotMode::kCustom) {
@@ -413,7 +438,7 @@ private:
   std::string ns_, sdk_ip_, network_interface_;
   double control_freq_{50.0}, control_dt_{0.02}, low_state_timeout_{0.2}, command_timeout_{0.5};
   double max_joint_velocity_{1.0};
-  bool enable_motion_{false}, allow_custom_{false}, use_serial_state_{true}, use_serial_command_{true};
+  bool enable_motion_{false}, allow_custom_{false}, use_serial_state_{true}, use_serial_command_{true}, enable_prepare_{false};
 
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
   rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_pub_;
@@ -440,6 +465,11 @@ private:
   bool measured_pose_ready_{false};
   float projected_gravity_z_{-1.0f};
   int fall_state_{booster_interface::msg::IS_READY};
+
+  std::array<float, kJointCntK1> prepare_pose_;
+  bool prepare_confirmed_{false};
+  std::optional<std::chrono::steady_clock::time_point> prepare_ramp_started_at_;
+  std::array<float, kJointCntK1> ramp_start_pos_;
 };
 
 }  // namespace k1_control

@@ -118,3 +118,6 @@ def test_real_bridge_contains_hardware_safety_guards():
     assert "motion_allowed_pub_" in bridge
     assert "fall_state_sub_" in bridge
     assert "kTopicFallDown" in bridge
+    assert "enable_prepare_" in bridge
+    assert "prepare_confirmed_" in bridge
+    assert "prepare=" in bridge
