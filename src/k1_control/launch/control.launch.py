@@ -12,6 +12,9 @@ def launch_setup(context, *args, **kwargs):
     enable_motion = LaunchConfiguration('enable_motion').perform(context)
     allow_custom = LaunchConfiguration('allow_custom').perform(context)
     enable_prepare = LaunchConfiguration('enable_prepare').perform(context)
+    commission_forward_limit = LaunchConfiguration('commission_forward_limit').perform(context)
+    commission_lateral_limit = LaunchConfiguration('commission_lateral_limit').perform(context)
+    commission_yaw_limit = LaunchConfiguration('commission_yaw_limit').perform(context)
 
     if mode == 'real':
         bridge_node = Node(
@@ -27,6 +30,9 @@ def launch_setup(context, *args, **kwargs):
                 'enable_motion': enable_motion.lower() == 'true',
                 'allow_custom': allow_custom.lower() == 'true',
                 'enable_prepare': enable_prepare.lower() == 'true',
+                'commission_forward_limit': float(commission_forward_limit),
+                'commission_lateral_limit': float(commission_lateral_limit),
+                'commission_yaw_limit': float(commission_yaw_limit),
             }],
         )
     elif mode == 'mock':
@@ -69,5 +75,11 @@ def generate_launch_description():
             description='Allow custom mode operations'),
         DeclareLaunchArgument('enable_prepare', default_value='false',
             description='Enable the vendor Prepare mode transition'),
+        DeclareLaunchArgument('commission_forward_limit', default_value='0.0',
+            description='Maximum commissioned forward velocity (Stage 6)'),
+        DeclareLaunchArgument('commission_lateral_limit', default_value='0.0',
+            description='Maximum commissioned lateral velocity (Stage 6)'),
+        DeclareLaunchArgument('commission_yaw_limit', default_value='0.0',
+            description='Maximum commissioned yaw velocity (Stage 6)'),
         OpaqueFunction(function=launch_setup),
     ])

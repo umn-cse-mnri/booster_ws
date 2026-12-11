@@ -131,3 +131,15 @@ def test_real_launch_supports_policy_target_monitoring():
     assert "policy_targets" in locomotion
     assert "supervisor_stop" in locomotion
     assert "DeclareLaunchArgument('monitor_policy'" in launch
+
+
+def test_custom_commissioning_defaults_to_zero_velocity_limits():
+    bridge = (ROOT / "src/k1_control/k1_control/sdk_bridge_node.cpp").read_text()
+    real_launch = REAL_LAUNCH.read_text()
+
+    assert 'commission_forward_limit", 0.0' in bridge
+    assert 'commission_lateral_limit", 0.0' in bridge
+    assert 'commission_yaw_limit", 0.0' in bridge
+    assert "commission_forward_limit" in real_launch
+    assert "commission_lateral_limit" in real_launch
+    assert "commission_yaw_limit" in real_launch
