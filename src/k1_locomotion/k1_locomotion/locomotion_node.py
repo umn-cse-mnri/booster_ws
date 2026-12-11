@@ -226,6 +226,31 @@ class LocomotionNode(Node):
                 raise FileNotFoundError(
                     f'policy not found: {path} (cwd={os.getcwd()}, '
                     f'tried {candidate})')
+        manifest_path = os.path.splitext(path)[0] + '.yaml'
+        if os.path.isfile(manifest_path):
+            import hashlib
+            import yaml
+            with open(manifest_path, 'r', encoding='utf-8') as stream:
+                manifest = yaml.safe_load(stream) or {}
+            if manifest.get('artifact_status') != 'ready':
+                raise RuntimeError(
+                    f'policy deployment blocked: {manifest_path} has '
+                    f"artifact_status={manifest.get('artifact_status')!r}")
+            with open(path, 'rb') as stream:
+                actual_sha = hashlib.sha256(stream.read()).hexdigest()
+            expected_sha = manifest.get('sha256')
+            if not expected_sha:
+                raise RuntimeError(
+                    f'policy deployment manifest lacks sha256: {manifest_path}')
+            if actual_sha != expected_sha:
+                raise RuntimeError(
+                    f'policy SHA-256 mismatch: {path} != {manifest_path}')
+            manifest_scale = manifest.get('action_scale')
+            if manifest_scale is not None and abs(float(manifest_scale) - self._action_scale) > 1e-6:
+                raise RuntimeError(
+                    f'action_scale mismatch: node={self._action_scale} '
+                    f'manifest={manifest_scale}')
+
         policy = torch.jit.load(path)
         policy.eval()
         # Fail fast on layout drift: probe input dim with a dummy forward.

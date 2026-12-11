@@ -95,8 +95,9 @@ def test_real_launch_disables_policy_by_default():
 
 def test_real_launch_separates_motion_and_custom_activation():
     source = REAL_LAUNCH.read_text()
+    assert "DeclareLaunchArgument('enable_motion'" in source
     assert "DeclareLaunchArgument('enable_custom'" in source
-    assert "'enable_motion': 'true'" in source
+    assert "'enable_motion': enable_motion" in source
     assert "'allow_custom': enable_custom" in source
 
 

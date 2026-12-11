@@ -1,0 +1,45 @@
+artifact_status: blocked
+policy: k1_velocity_policy.pt
+format: torchscript
+source: Isaac-Velocity-Distill-K1-Play-v0
+input_mode: latest
+observation_dim: 50
+history_length: 1
+action_dim: 12
+control_frequency_hz: 50.0
+action_scale: 1.0
+action_clip: 1.0
+default_joint_positions:
+  Left_Hip_Pitch: 0.0
+  Left_Hip_Roll: 0.0
+  Left_Hip_Yaw: 0.0
+  Left_Knee_Pitch: 0.0
+  Left_Ankle_Pitch: 0.0
+  Left_Ankle_Roll: 0.0
+  Right_Hip_Pitch: 0.0
+  Right_Hip_Roll: 0.0
+  Right_Hip_Yaw: 0.0
+  Right_Knee_Pitch: 0.0
+  Right_Ankle_Pitch: 0.0
+  Right_Ankle_Roll: 0.0
+joint_order:
+  - Left_Hip_Pitch
+  - Left_Hip_Roll
+  - Left_Hip_Yaw
+  - Left_Knee_Pitch
+  - Left_Ankle_Pitch
+  - Left_Ankle_Roll
+  - Right_Hip_Pitch
+  - Right_Hip_Roll
+  - Right_Hip_Yaw
+  - Right_Knee_Pitch
+  - Right_Ankle_Pitch
+  - Right_Ankle_Roll
+base_linear_velocity: blocked_unmeasured
+gains:
+  hip: {kp: 100.0, kd: 2.0, effort_limit_nm: 30.0}
+  knee: {kp: 100.0, kd: 2.0, effort_limit_nm: 30.0}
+  ankle: {kp: 65.0, kd: 1.0, effort_limit_nm: 20.0}
+sha256: null
+git_lfs_oid: 3942f6ef025d65f1f5f836f035e0eb0565078b41ed935bf0f82307595a132f2e
+validation: pending
