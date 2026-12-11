@@ -55,3 +55,24 @@ serial LowState/LowCmd defaults, watchdog-driven damping, measured-pose ramping,
 joint-limit clamping, and effort-limited gain control. Custom mode remains disabled
 unless explicitly requested. These changes are not yet verified on physical hardware;
 a successful ROS launch would not prove that a robot can be controlled safely.
+
+## Implementation and verification status
+
+The following repository work is implemented and covered by offline/build tests:
+
+- Policy manifest and export validation gates.
+- Policy action, joint-limit, target-rate, and MuJoCo action-authority checks.
+- State-only IMU and joint-state publication plus SDK status and fall-state reporting.
+- Separate Prepare, Custom, motion, policy-monitor, commissioning-limit, and staged launch-profile controls.
+- Offline 22-joint mapping and ankle-crank calibration scaffolding.
+- A staged preflight that rejects conflicting launch profile combinations.
+
+The following work is still required before the workspace is hardware-ready:
+
+- Real deployable policy exports instead of unresolved Git LFS pointers.
+- Real policy-in-the-loop rollout with deployment gains.
+- Physical network/DDS, firmware, joint/sign, ankle-crank, IMU, E-stop, and fall-state calibration.
+- Hardware-confirmed Prepare ramping, zero-velocity hold, supervisor stop, and damping behavior.
+- Vendor or robot-owner approval of the commissioning procedure and firmware/runtime requirements.
+
+Passing the workspace validator or launch preflight is not evidence that physical control is safe.

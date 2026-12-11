@@ -23,6 +23,21 @@ The final launch must expose state, status, policy, mode, and stop behavior clea
 6. Joint limits, rate limits, torque/effort limits, and a deployment-specific gain table are enforced.
 7. Physical E-stop availability and spotter procedure are confirmed before the first commissioned command.
 
+## Implementation status — December 11, 2026
+
+Offline/build coverage is implemented, but physical hardware approval remains pending.
+
+### Completed code branches
+
+- `fix/real-deployment-policy-manifest`
+- `fix/real-deployment-policy-rollout`
+- `fix/real-deployment-state-only`
+- `fix/real-deployment-mode-transition`
+- `fix/real-deployment-bench-mapping`
+- `fix/real-deployment-policy-monitor`
+- `fix/real-deployment-custom-commission`
+- `fix/real-deployment-launch-preflight`
+
 ## Validation ladder
 
 ### Stage 0 — Offline policy artifact validation
@@ -189,3 +204,15 @@ The `real.launch.py` path is not considered hardware-ready until:
 - stop/watchdog/fall behavior is demonstrated under supervision;
 - policy, gains, default pose, joint order, action scale, and firmware are recorded for the exact deployed artifact;
 - the vendor or robot owner approves the commissioning procedure for the specific unit.
+
+## Still required
+
+- Real deployable `.pt` or ONNX exports; the shipped policy paths are currently Git LFS pointers.
+- Real policy-in-the-loop MuJoCo or Gazebo rollout with deployment gains.
+- Physical joint, ankle-crank, IMU, network/DDS, firmware, E-stop, and fallback tests.
+- A completed bench-calibration record and vendor confirmation, especially for ankle crank mappings.
+- Vendor-confirmed transport, firmware mode behavior, fall-topic semantics, and watchdog behavior.
+- Demonstrated Prepare ramping, zero-velocity hold, supervisor stop, and damping on the actual unit.
+- Documented and supervised approval for any nonzero Custom-mode velocity ramp.
+
+A passing ROS launch or repository test is not hardware commissioning approval.
