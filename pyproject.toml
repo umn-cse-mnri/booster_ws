@@ -33,3 +33,7 @@ packages = ["k1m"]
 
 [tool.setuptools.package-data]
 k1m = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["isaac_tasks/k1_velocity/source"]

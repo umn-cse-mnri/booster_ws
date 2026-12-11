@@ -3,7 +3,7 @@
 	url = git@github.com:BoosterRobotics/booster_robotics_sdk.git
 [submodule "src/k1_description/assets"]
 	path = src/k1_description/assets
-	url = git@github.com:YOUR_GITHUB_ORG/booster_assets.git
+	url = https://github.com/BoosterRobotics/booster_assets.git
 [submodule "isaac_tasks/booster_train_ref"]
 	path = isaac_tasks/booster_train_ref
-	url = git@github.com:YOUR_GITHUB_ORG/booster_train.git
+	url = https://github.com/BoosterRobotics/booster_train.git

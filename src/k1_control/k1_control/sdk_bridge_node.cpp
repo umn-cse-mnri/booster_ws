@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2024, Booster Robotics K1 ROS2 Workspace
-//
-// SDK Bridge Node — C++ implementation for real K1 robot control
-// Bridges ROS2 JointCommand -> booster_robotics_sdk LowCmd (FastDDS)
 
+#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <string>
-#include <thread>
+#include <unordered_map>
 #include <vector>
 
 #include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
+#include <geometry_msgs/msg/quaternion.hpp>
+
 #include <k1_interfaces/msg/joint_command.hpp>
 
 #include <booster/idl/b1/LowCmd.h>
@@ -20,9 +24,11 @@
 #include <booster/idl/b1/MotorCmd.h>
 #include <booster/idl/b1/MotorState.h>
 #include <booster/robot/b1/b1_api_const.hpp>
+#include <booster/robot/b1/b1_loco_api.hpp>
+#include <booster/robot/b1/b1_loco_client.hpp>
+#include <booster/robot/channel/channel_factory.hpp>
 #include <booster/robot/channel/channel_publisher.hpp>
 #include <booster/robot/channel/channel_subscriber.hpp>
-#include <booster/robot/channel/channel_factory.hpp>
 
 using namespace std::chrono_literals;
 using booster::robot::b1::JointIndexK1;
@@ -36,252 +42,320 @@ namespace k1_control
 class SdkBridgeNode : public rclcpp::Node
 {
 public:
-  SdkBridgeNode(const rclcpp::NodeOptions & options = rclcpp::NodeOptions())
+  explicit SdkBridgeNode(const rclcpp::NodeOptions & options = rclcpp::NodeOptions())
   : Node("sdk_bridge_node", options)
   {
-    // Parameters
-    ns_ = this->declare_parameter<std::string>("robot_ns", "k1_0");
-    sdk_ip_ = this->declare_parameter<std::string>("sdk_ip", "192.168.1.100");
-    control_freq_ = this->declare_parameter<double>("control_freq", 50.0);
-    network_interface_ = this->declare_parameter<std::string>("network_interface", "wlan0");
+    ns_ = declare_parameter<std::string>("robot_ns", "k1_0");
+    sdk_ip_ = declare_parameter<std::string>("sdk_ip", "192.168.1.100");
+    control_freq_ = declare_parameter<double>("control_freq", 50.0);
+    network_interface_ = declare_parameter<std::string>("network_interface", "wlan0");
+    enable_motion_ = declare_parameter<bool>("enable_motion", false);
+    allow_custom_ = declare_parameter<bool>("allow_custom", false);
+    use_serial_state_ = declare_parameter<bool>("use_serial_state", true);
+    use_serial_command_ = declare_parameter<bool>("use_serial_command", true);
+    low_state_timeout_ = declare_parameter<double>("low_state_timeout", 0.2);
+    command_timeout_ = declare_parameter<double>("command_timeout", 0.5);
+    max_joint_velocity_ = declare_parameter<double>("max_joint_velocity", 1.0);
 
-    // ROS2 interfaces
-    joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>(
-      "/" + ns_ + "/joint_states", 10);
-    joint_cmd_sub_ = this->create_subscription<k1_interfaces::msg::JointCommand>(
+    joint_state_pub_ = create_publisher<sensor_msgs::msg::JointState>("/" + ns_ + "/joint_states", 10);
+    imu_pub_ = create_publisher<sensor_msgs::msg::Imu>("/" + ns_ + "/imu", 10);
+    joint_cmd_sub_ = create_subscription<k1_interfaces::msg::JointCommand>(
       "/" + ns_ + "/joint_commands", 10,
-      std::bind(&SdkBridgeNode::jointCmdCallback, this, std::placeholders::_1));
+      [this](const k1_interfaces::msg::JointCommand::SharedPtr msg) { jointCmdCallback(msg); });
 
-    // Initialize booster SDK channel factory (FastDDS)
-    // Domain ID 0, network interface from parameter
     booster::robot::ChannelFactory::Instance()->Init(0, network_interface_);
-
-    // LowCmd publisher (to robot)
-    low_cmd_pub_ = std::make_shared<booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>>(
-      kTopicJointCtrl);
+    loco_client_ = std::make_unique<booster::robot::b1::B1LocoClient>();
+    low_cmd_pub_ = std::make_shared<booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>>(kTopicJointCtrl);
     low_cmd_pub_->InitChannel();
-
-    // LowState subscriber (from robot)
-    low_state_sub_ = std::make_shared<booster::robot::ChannelSubscriber<booster_interface::msg::LowState>>(
-      kTopicLowState);
+    low_state_sub_ = std::make_shared<booster::robot::ChannelSubscriber<booster_interface::msg::LowState>>(kTopicLowState);
     low_state_sub_->InitChannel(
-      [this](const void* msg) { this->lowStateCallback(static_cast<const booster_interface::msg::LowState*>(msg)); });
+      [this](const void * msg) { lowStateCallback(static_cast<const booster_interface::msg::LowState *>(msg)); });
 
-    // Initialize LowCmd message with 22 motors (K1)
-    low_cmd_msg_.cmd_type(booster_interface::msg::CmdType::PARALLEL);
+    low_cmd_msg_.cmd_type(use_serial_command_
+      ? booster_interface::msg::CmdType::SERIAL
+      : booster_interface::msg::CmdType::PARALLEL);
     for (size_t i = 0; i < kJointCntK1; ++i) {
-      booster_interface::msg::MotorCmd motor_cmd;
-      low_cmd_msg_.motor_cmd().push_back(motor_cmd);
+      low_cmd_msg_.motor_cmd().push_back(booster_interface::msg::MotorCmd());
     }
 
-    // Joint name mapping: ROS (URDF) -> SDK (JointIndexK1)
-    // K1 has 22 DoF: 2 head + 10 arm + 10 leg (no waist on K1)
     initJointMapping();
+    initSafetyLimits();
 
-    // Control timer
-    control_dt_ = 1.0 / control_freq_;
-    control_timer_ = this->create_wall_timer(
+    control_dt_ = 1.0 / std::max(control_freq_, 1.0);
+    control_timer_ = create_wall_timer(
       std::chrono::duration<double>(control_dt_),
-      std::bind(&SdkBridgeNode::controlLoop, this));
+      [this]() { controlLoop(); });
 
-    RCLCPP_INFO(this->get_logger(),
-      "SdkBridgeNode ready [ns=%s, sdk_ip=%s, freq=%.1f Hz, iface=%s]",
-      ns_.c_str(), sdk_ip_.c_str(), control_freq_, network_interface_.c_str());
+    // Safe default: enter Prepare only. Custom must be explicitly enabled.
+    if (enable_motion_) {
+      const int32_t rc = loco_client_->ChangeMode(booster::robot::RobotMode::kPrepare);
+      RCLCPP_WARN(get_logger(), "Requested Prepare mode (ChangeMode rc=%d)", rc);
+    }
+
+    RCLCPP_WARN(get_logger(),
+      "SdkBridgeNode ready [ns=%s, motion=%s, custom=%s, serial=%s, freq=%.1f Hz]",
+      ns_.c_str(), enable_motion_ ? "enabled" : "disabled",
+      allow_custom_ ? "allowed" : "blocked", use_serial_state_ ? "state" : "parallel",
+      control_freq_);
+  }
+
+  ~SdkBridgeNode() override
+  {
+    if (loco_client_ && enable_motion_) {
+      loco_client_->ChangeMode(booster::robot::RobotMode::kDamping);
+    }
   }
 
 private:
-  // Joint mapping: URDF names (policy order) -> SDK JointIndexK1
-  // Policy controls 12 leg joints in this exact order:
-  // Left_Hip_Pitch, Left_Hip_Roll, Left_Hip_Yaw,
-  // Left_Knee_Pitch, Left_Ankle_Pitch, Left_Ankle_Roll,
-  // Right_Hip_Pitch, Right_Hip_Roll, Right_Hip_Yaw,
-  // Right_Knee_Pitch, Right_Ankle_Pitch, Right_Ankle_Roll
   void initJointMapping()
   {
-    // K1 leg joints (12) in policy order -> SDK indices
-    // Note: K1 has no waist, and ankle uses CrankUp/CrankDown (4-bar linkage)
-    // Mapping based on b1_api_const.hpp JointIndexK1 enum
     joint_map_ = {
-      {"Left_Hip_Pitch",     static_cast<uint8_t>(JointIndexK1::kLeftHipPitch)},     // 10
-      {"Left_Hip_Roll",      static_cast<uint8_t>(JointIndexK1::kLeftHipRoll)},      // 11
-      {"Left_Hip_Yaw",       static_cast<uint8_t>(JointIndexK1::kLeftHipYaw)},       // 12
-      {"Left_Knee_Pitch",    static_cast<uint8_t>(JointIndexK1::kLeftKneePitch)},    // 13
-      {"Left_Ankle_Pitch",   static_cast<uint8_t>(JointIndexK1::kCrankUpLeft)},      // 14 (maps to crank up)
-      {"Left_Ankle_Roll",    static_cast<uint8_t>(JointIndexK1::kCrankDownLeft)},    // 15 (maps to crank down)
-      {"Right_Hip_Pitch",    static_cast<uint8_t>(JointIndexK1::kRightHipPitch)},    // 16
-      {"Right_Hip_Roll",     static_cast<uint8_t>(JointIndexK1::kRightHipRoll)},     // 17
-      {"Right_Hip_Yaw",      static_cast<uint8_t>(JointIndexK1::kRightHipYaw)},      // 18
-      {"Right_Knee_Pitch",   static_cast<uint8_t>(JointIndexK1::kRightKneePitch)},   // 19
-      {"Right_Ankle_Pitch",  static_cast<uint8_t>(JointIndexK1::kCrankUpRight)},     // 20
-      {"Right_Ankle_Roll",   static_cast<uint8_t>(JointIndexK1::kCrankDownRight)},   // 21
+      {"AAHead_yaw", static_cast<uint8_t>(JointIndexK1::kHeadYaw)},
+      {"Head_pitch", static_cast<uint8_t>(JointIndexK1::kHeadPitch)},
+      {"ALeft_Shoulder_Pitch", static_cast<uint8_t>(JointIndexK1::kLeftShoulderPitch)},
+      {"Left_Shoulder_Roll", static_cast<uint8_t>(JointIndexK1::kLeftShoulderRoll)},
+      {"Left_Elbow_Pitch", static_cast<uint8_t>(JointIndexK1::kLeftElbowPitch)},
+      {"Left_Elbow_Yaw", static_cast<uint8_t>(JointIndexK1::kLeftElbowYaw)},
+      {"ARight_Shoulder_Pitch", static_cast<uint8_t>(JointIndexK1::kRightShoulderPitch)},
+      {"Right_Shoulder_Roll", static_cast<uint8_t>(JointIndexK1::kRightShoulderRoll)},
+      {"Right_Elbow_Pitch", static_cast<uint8_t>(JointIndexK1::kRightElbowPitch)},
+      {"Right_Elbow_Yaw", static_cast<uint8_t>(JointIndexK1::kRightElbowYaw)},
+      {"Left_Hip_Pitch", static_cast<uint8_t>(JointIndexK1::kLeftHipPitch)},
+      {"Left_Hip_Roll", static_cast<uint8_t>(JointIndexK1::kLeftHipRoll)},
+      {"Left_Hip_Yaw", static_cast<uint8_t>(JointIndexK1::kLeftHipYaw)},
+      {"Left_Knee_Pitch", static_cast<uint8_t>(JointIndexK1::kLeftKneePitch)},
+      {"Left_Ankle_Pitch", static_cast<uint8_t>(JointIndexK1::kCrankUpLeft)},
+      {"Left_Ankle_Roll", static_cast<uint8_t>(JointIndexK1::kCrankDownLeft)},
+      {"Right_Hip_Pitch", static_cast<uint8_t>(JointIndexK1::kRightHipPitch)},
+      {"Right_Hip_Roll", static_cast<uint8_t>(JointIndexK1::kRightHipRoll)},
+      {"Right_Hip_Yaw", static_cast<uint8_t>(JointIndexK1::kRightHipYaw)},
+      {"Right_Knee_Pitch", static_cast<uint8_t>(JointIndexK1::kRightKneePitch)},
+      {"Right_Ankle_Pitch", static_cast<uint8_t>(JointIndexK1::kCrankUpRight)},
+      {"Right_Ankle_Roll", static_cast<uint8_t>(JointIndexK1::kCrankDownRight)},
     };
 
-    // PD gains per joint (from booster actuator specs, Nm/rad & Nms/rad)
-    // These should match the sim_bridge and training
-    kp_map_ = {
-      {static_cast<uint8_t>(JointIndexK1::kLeftHipPitch),   30.2},
-      {static_cast<uint8_t>(JointIndexK1::kLeftHipRoll),    21.4},
-      {static_cast<uint8_t>(JointIndexK1::kLeftHipYaw),     17.8},
-      {static_cast<uint8_t>(JointIndexK1::kLeftKneePitch),  60.4},
-      {static_cast<uint8_t>(JointIndexK1::kCrankUpLeft),    35.7},
-      {static_cast<uint8_t>(JointIndexK1::kCrankDownLeft),  35.7},
-      {static_cast<uint8_t>(JointIndexK1::kRightHipPitch),  30.2},
-      {static_cast<uint8_t>(JointIndexK1::kRightHipRoll),   21.4},
-      {static_cast<uint8_t>(JointIndexK1::kRightHipYaw),    17.8},
-      {static_cast<uint8_t>(JointIndexK1::kRightKneePitch), 60.4},
-      {static_cast<uint8_t>(JointIndexK1::kCrankUpRight),   35.7},
-      {static_cast<uint8_t>(JointIndexK1::kCrankDownRight), 35.7},
-    };
+    kp_map_.fill(0.0f);
+    kd_map_.fill(0.0f);
+    effort_limit_.fill(6.0f);
 
-    kd_map_ = {
-      {static_cast<uint8_t>(JointIndexK1::kLeftHipPitch),   30.2 * 0.12},
-      {static_cast<uint8_t>(JointIndexK1::kLeftHipRoll),    21.4 * 0.12},
-      {static_cast<uint8_t>(JointIndexK1::kLeftHipYaw),     17.8 * 0.12},
-      {static_cast<uint8_t>(JointIndexK1::kLeftKneePitch),  4.8},
-      {static_cast<uint8_t>(JointIndexK1::kCrankUpLeft),    4.3},
-      {static_cast<uint8_t>(JointIndexK1::kCrankDownLeft),  4.3},
-      {static_cast<uint8_t>(JointIndexK1::kRightHipPitch),  30.2 * 0.12},
-      {static_cast<uint8_t>(JointIndexK1::kRightHipRoll),   21.4 * 0.12},
-      {static_cast<uint8_t>(JointIndexK1::kRightHipYaw),    17.8 * 0.12},
-      {static_cast<uint8_t>(JointIndexK1::kRightKneePitch), 4.8},
-      {static_cast<uint8_t>(JointIndexK1::kCrankUpRight),   4.3},
-      {static_cast<uint8_t>(JointIndexK1::kCrankDownRight), 4.3},
+    const auto set_leg_gains = [this](uint8_t i, float kp, float kd, float effort) {
+      kp_map_[i] = kp; kd_map_[i] = kd; effort_limit_[i] = effort;
     };
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kLeftHipPitch), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kLeftHipRoll), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kLeftHipYaw), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kLeftKneePitch), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kCrankUpLeft), 65.0f, 1.0f, 20.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kCrankDownLeft), 65.0f, 1.0f, 20.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kRightHipPitch), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kRightHipRoll), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kRightHipYaw), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kRightKneePitch), 100.0f, 2.0f, 30.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kCrankUpRight), 65.0f, 1.0f, 20.0f);
+    set_leg_gains(static_cast<uint8_t>(JointIndexK1::kCrankDownRight), 65.0f, 1.0f, 20.0f);
 
-    // Default joint positions (standing pose, all zeros for legs)
+    for (uint8_t i = 0; i < 10; ++i) {
+      kp_map_[i] = 20.0f; kd_map_[i] = 1.0f; effort_limit_[i] = 14.0f;
+    }
+    kp_map_[static_cast<uint8_t>(JointIndexK1::kHeadYaw)] = 4.0f;
+    kd_map_[static_cast<uint8_t>(JointIndexK1::kHeadYaw)] = 1.0f;
+    kp_map_[static_cast<uint8_t>(JointIndexK1::kHeadPitch)] = 4.0f;
+    kd_map_[static_cast<uint8_t>(JointIndexK1::kHeadPitch)] = 1.0f;
+
     default_pos_.fill(0.0f);
-
-    // Last commanded positions (for safety interpolation)
     last_pos_.fill(0.0f);
-    first_cmd_received_ = false;
+    measured_pos_.fill(0.0f);
+    measured_vel_.fill(0.0f);
+  }
+
+  void initSafetyLimits()
+  {
+    lower_limit_.fill(-M_PI); upper_limit_.fill(M_PI);
+    // K1 policy/URDF-relevant limits; crank indices use joint-task-space limits.
+    setLimits(JointIndexK1::kLeftHipPitch, -2.984, 2.199);
+    setLimits(JointIndexK1::kLeftHipRoll, -0.383, 1.553);
+    setLimits(JointIndexK1::kLeftHipYaw, -1.029, 1.029);
+    setLimits(JointIndexK1::kLeftKneePitch, 0.0, 2.216);
+    setLimits(JointIndexK1::kCrankUpLeft, -0.872, 0.349);
+    setLimits(JointIndexK1::kCrankDownLeft, -0.349, 0.349);
+    setLimits(JointIndexK1::kRightHipPitch, -2.984, 2.199);
+    setLimits(JointIndexK1::kRightHipRoll, -1.553, 0.383);
+    setLimits(JointIndexK1::kRightHipYaw, -1.029, 1.029);
+    setLimits(JointIndexK1::kRightKneePitch, 0.0, 2.216);
+    setLimits(JointIndexK1::kCrankUpRight, -0.872, 0.349);
+    setLimits(JointIndexK1::kCrankDownRight, -0.349, 0.349);
+  }
+
+  void setLimits(JointIndexK1 index, float lower, float upper)
+  {
+    lower_limit_[static_cast<size_t>(index)] = lower;
+    upper_limit_[static_cast<size_t>(index)] = upper;
   }
 
   void jointCmdCallback(const k1_interfaces::msg::JointCommand::SharedPtr msg)
   {
-    if (msg->joint_names.size() != msg->positions.size()) {
-      RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
-        "joint_names/positions size mismatch (%zu vs %zu)", msg->joint_names.size(), msg->positions.size());
-      return;
-    }
-
-    // Map named joints to SDK indices
+    if (msg->joint_names.size() != msg->positions.size()) return;
+    std::lock_guard<std::mutex> lock(command_mutex_);
     for (size_t i = 0; i < msg->joint_names.size(); ++i) {
-      const auto & name = msg->joint_names[i];
-      auto it = joint_map_.find(name);
-      if (it != joint_map_.end()) {
-        uint8_t sdk_idx = it->second;
-        target_pos_[sdk_idx] = static_cast<float>(msg->positions[i]);
-        has_target_[sdk_idx] = true;
-      } else {
-        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
-          "Unknown joint '%s' in command", name.c_str());
-      }
+      auto it = joint_map_.find(msg->joint_names[i]);
+      if (it == joint_map_.end()) continue;
+      float target = static_cast<float>(msg->positions[i]);
+      if (!std::isfinite(target)) continue;
+      const size_t index = it->second;
+      target = std::clamp(target, lower_limit_[index], upper_limit_[index]);
+      target_pos_[index] = target;
+      has_target_[index] = true;
     }
-    first_cmd_received_ = true;
+    command_received_at_ = std::chrono::steady_clock::now();
+  }
+
+  static geometry_msgs::msg::Quaternion rpyToQuaternion(float roll, float pitch, float yaw)
+  {
+    geometry_msgs::msg::Quaternion out;
+    const float cr = std::cos(roll * 0.5f), sr = std::sin(roll * 0.5f);
+    const float cp = std::cos(pitch * 0.5f), sp = std::sin(pitch * 0.5f);
+    const float cy = std::cos(yaw * 0.5f), sy = std::sin(yaw * 0.5f);
+    out.w = cr * cp * cy + sr * sp * sy;
+    out.x = sr * cp * cy - cr * sp * sy;
+    out.y = cr * sp * cy + sr * cp * sy;
+    out.z = cr * cp * sy - sr * sp * cy;
+    return out;
   }
 
   void lowStateCallback(const booster_interface::msg::LowState * msg)
   {
     if (!msg) return;
+    low_state_received_at_ = std::chrono::steady_clock::now();
 
-    // Publish joint states to ROS2
-    sensor_msgs::msg::JointState js_msg;
-    js_msg.header.stamp = this->now();
-    js_msg.header.frame_id = "base_link";
-
-    // K1 joint names in URDF order (22 DoF)
-    static const std::array<std::string, 22> joint_names = {
-      "AAHead_yaw", "Head_pitch",
-      "ALeft_Shoulder_Pitch", "Left_Shoulder_Roll", "Left_Elbow_Pitch", "Left_Elbow_Yaw",
+    sensor_msgs::msg::JointState js;
+    js.header.stamp = now(); js.header.frame_id = "base_link";
+    static const std::array<std::string, 22> names = {
+      "AAHead_yaw", "Head_pitch", "ALeft_Shoulder_Pitch", "Left_Shoulder_Roll", "Left_Elbow_Pitch", "Left_Elbow_Yaw",
       "ARight_Shoulder_Pitch", "Right_Shoulder_Roll", "Right_Elbow_Pitch", "Right_Elbow_Yaw",
-      "Left_Hip_Pitch", "Left_Hip_Roll", "Left_Hip_Yaw",
-      "Left_Knee_Pitch", "Left_Ankle_Pitch", "Left_Ankle_Roll",
-      "Right_Hip_Pitch", "Right_Hip_Roll", "Right_Hip_Yaw",
-      "Right_Knee_Pitch", "Right_Ankle_Pitch", "Right_Ankle_Roll"
-    };
+      "Left_Hip_Pitch", "Left_Hip_Roll", "Left_Hip_Yaw", "Left_Knee_Pitch", "Left_Ankle_Pitch", "Left_Ankle_Roll",
+      "Right_Hip_Pitch", "Right_Hip_Roll", "Right_Hip_Yaw", "Right_Knee_Pitch", "Right_Ankle_Pitch", "Right_Ankle_Roll"};
+    js.name = std::vector<std::string>(names.begin(), names.end());
+    js.position.resize(22); js.velocity.resize(22); js.effort.resize(22);
 
-    js_msg.name = std::vector<std::string>(joint_names.begin(), joint_names.end());
-    js_msg.position.resize(22);
-    js_msg.velocity.resize(22);
-    js_msg.effort.resize(22);
-
-    // Extract motor states (22 motors for K1)
-    const auto & motor_states = msg->motor_state_parallel();
-    for (size_t i = 0; i < std::min<size_t>(kJointCntK1, motor_states.size()); ++i) {
-      js_msg.position[i] = motor_states[i].q();
-      js_msg.velocity[i] = motor_states[i].dq();
-      js_msg.effort[i] = motor_states[i].tau_est();
+    const auto & states = use_serial_state_
+      ? msg->motor_state_serial()
+      : msg->motor_state_parallel();
+    if (states.size() >= kJointCntK1) {
+      for (size_t i = 0; i < kJointCntK1; ++i) {
+        js.position[i] = states[i].q(); js.velocity[i] = states[i].dq(); js.effort[i] = states[i].tau_est();
+        measured_pos_[i] = states[i].q(); measured_vel_[i] = states[i].dq();
+      }
+      if (!measured_pose_ready_) {
+        std::lock_guard<std::mutex> lock(command_mutex_);
+        for (size_t i = 0; i < kJointCntK1; ++i) last_pos_[i] = states[i].q();
+        measured_pose_ready_ = true;
+      }
     }
+    joint_state_pub_->publish(js);
 
-    joint_state_pub_->publish(js_msg);
+    sensor_msgs::msg::Imu imu;
+    imu.header.stamp = now(); imu.header.frame_id = "base_link";
+    const auto & imu_state = msg->imu_state();
+    const auto & rpy = imu_state.rpy();
+    const auto & gyro = imu_state.gyro();
+    if (rpy.size() == 3 && gyro.size() == 3) {
+      imu.orientation = rpyToQuaternion(rpy[0], rpy[1], rpy[2]);
+      imu.angular_velocity.x = gyro[0]; imu.angular_velocity.y = gyro[1]; imu.angular_velocity.z = gyro[2];
+      projected_gravity_z_ = -std::cos(rpy[1]) * std::cos(rpy[0]);
+    }
+    imu_pub_->publish(imu);
+  }
+
+  void requestSafeDamping()
+  {
+    if (!loco_client_ || !enable_motion_) return;
+    const int32_t rc = loco_client_->ChangeMode(booster::robot::RobotMode::kDamping);
+    RCLCPP_ERROR(get_logger(), "Safety abort: requested Damping (ChangeMode rc=%d)", rc);
   }
 
   void controlLoop()
   {
-    if (!first_cmd_received_) {
-      // No command yet - hold default position with zero torque
-      for (size_t i = 0; i < kJointCntK1; ++i) {
-        low_cmd_msg_.motor_cmd()[i].q(default_pos_[i]);
-        low_cmd_msg_.motor_cmd()[i].dq(0.0f);
-        low_cmd_msg_.motor_cmd()[i].kp(0.0f);
-        low_cmd_msg_.motor_cmd()[i].kd(0.0f);
-        low_cmd_msg_.motor_cmd()[i].tau(0.0f);
-      }
-    } else {
-      // Safety: rate-limit position changes
-      const float max_joint_velocity = 2.0f;  // rad/s
-      const float max_joint_delta = max_joint_velocity * control_dt_;
+    if (!enable_motion_) {
+      publishHold(false);
+      return;
+    }
 
-      for (size_t i = 0; i < kJointCntK1; ++i) {
-        float target = has_target_[i] ? target_pos_[i] : default_pos_[i];
-        
-        // Clamp position change rate
-        float delta = target - last_pos_[i];
-        delta = std::clamp(delta, -max_joint_delta, max_joint_delta);
-        float cmd_pos = last_pos_[i] + delta;
-        last_pos_[i] = cmd_pos;
+    const auto now = std::chrono::steady_clock::now();
+    const bool low_state_fresh = low_state_received_at_.has_value() &&
+      now - *low_state_received_at_ <= std::chrono::duration<double>(low_state_timeout_);
 
-        // Fill LowCmd
-        low_cmd_msg_.motor_cmd()[i].q(cmd_pos);
-        low_cmd_msg_.motor_cmd()[i].dq(0.0f);  // velocity feedforward
-        low_cmd_msg_.motor_cmd()[i].kp(kp_map_[i]);
-        low_cmd_msg_.motor_cmd()[i].kd(kd_map_[i]);
-        low_cmd_msg_.motor_cmd()[i].tau(0.0f);  // torque feedforward
-        low_cmd_msg_.motor_cmd()[i].weight(1.0f);  // full weight
-        low_cmd_msg_.motor_cmd()[i].mode(0x01);    // position control mode
+    std::optional<std::chrono::steady_clock::time_point> command_age;
+    {
+      std::lock_guard<std::mutex> lock(command_mutex_);
+      command_age = command_received_at_;
+    }
+    const bool command_fresh = command_age.has_value() &&
+      now - *command_age <= std::chrono::duration<double>(command_timeout_);
+
+    if (!low_state_fresh || !measured_pose_ready_ || !command_fresh || projected_gravity_z_ > -0.5f) {
+      publishHold(false);
+      requestSafeDamping();
+      return;
+    }
+
+    if (allow_custom_) {
+      booster::robot::b1::GetModeResponse response;
+      if (loco_client_->GetMode(response) == 0 && response.mode_ != booster::robot::RobotMode::kCustom) {
+        loco_client_->ChangeMode(booster::robot::RobotMode::kCustom);
       }
     }
 
-    // Send to robot via FastDDS
-    low_cmd_pub_->Write(&low_cmd_msg_);
+    publishHold(true);
   }
 
-  // Parameters
-  std::string ns_;
-  std::string sdk_ip_;
-  double control_freq_;
-  std::string network_interface_;
-  double control_dt_;
+  void publishHold(bool policy_enabled)
+  {
+    for (size_t i = 0; i < kJointCntK1; ++i) {
+      float cmd_pos = policy_enabled && has_target_[i] ? target_pos_[i] : last_pos_[i];
+      const float max_delta = static_cast<float>(max_joint_velocity_ * control_dt_);
+      const float delta = std::clamp(cmd_pos - last_pos_[i], -max_delta, max_delta);
+      const float next_pos = std::clamp(last_pos_[i] + delta,
+                                        lower_limit_[i], upper_limit_[i]);
+      last_pos_[i] = next_pos;
 
-  // ROS2 interfaces
+      low_cmd_msg_.motor_cmd()[i].q(next_pos);
+      low_cmd_msg_.motor_cmd()[i].dq(0.0f);
+      low_cmd_msg_.motor_cmd()[i].kp(policy_enabled ? kp_map_[i] : 0.0f);
+      low_cmd_msg_.motor_cmd()[i].kd(policy_enabled ? kd_map_[i] : 0.0f);
+      const float torque = policy_enabled
+        ? kp_map_[i] * (next_pos - measured_pos_[i]) - kd_map_[i] * measured_vel_[i]
+        : 0.0f;
+      low_cmd_msg_.motor_cmd()[i].tau(std::clamp(torque, -effort_limit_[i], effort_limit_[i]));
+      low_cmd_msg_.motor_cmd()[i].weight(policy_enabled ? 1.0f : 0.0f);
+      low_cmd_msg_.motor_cmd()[i].mode(0x01);
+    }
+    if (enable_motion_) low_cmd_pub_->Write(&low_cmd_msg_);
+  }
+
+  std::string ns_, sdk_ip_, network_interface_;
+  double control_freq_{50.0}, control_dt_{0.02}, low_state_timeout_{0.2}, command_timeout_{0.5};
+  double max_joint_velocity_{1.0};
+  bool enable_motion_{false}, allow_custom_{false}, use_serial_state_{true}, use_serial_command_{true};
+
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+  rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_pub_;
   rclcpp::Subscription<k1_interfaces::msg::JointCommand>::SharedPtr joint_cmd_sub_;
   rclcpp::TimerBase::SharedPtr control_timer_;
 
-  // Booster SDK (FastDDS)
+  std::unique_ptr<booster::robot::b1::B1LocoClient> loco_client_;
   std::shared_ptr<booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>> low_cmd_pub_;
   std::shared_ptr<booster::robot::ChannelSubscriber<booster_interface::msg::LowState>> low_state_sub_;
   booster_interface::msg::LowCmd low_cmd_msg_;
 
-  // Joint mapping
   std::unordered_map<std::string, uint8_t> joint_map_;
-  std::array<float, kJointCntK1> target_pos_{};
+  std::array<float, kJointCntK1> target_pos_{}, last_pos_{}, default_pos_{};
+  std::array<float, kJointCntK1> measured_pos_{}, measured_vel_{};
+  std::array<float, kJointCntK1> kp_map_{}, kd_map_{}, effort_limit_{}, lower_limit_{}, upper_limit_{};
   std::array<bool, kJointCntK1> has_target_{};
-  std::array<float, kJointCntK1> default_pos_;
-  std::array<float, kJointCntK1> last_pos_;
-  std::unordered_map<uint8_t, float> kp_map_;
-  std::unordered_map<uint8_t, float> kd_map_;
-  bool first_cmd_received_;
+  std::mutex command_mutex_;
+  std::optional<std::chrono::steady_clock::time_point> low_state_received_at_, command_received_at_;
+  bool measured_pose_ready_{false};
+  float projected_gravity_z_{-1.0f};
 };
 
 }  // namespace k1_control

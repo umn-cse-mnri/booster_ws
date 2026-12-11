@@ -91,3 +91,25 @@ def test_real_launch_disables_policy_by_default():
     )
     assert isinstance(default_value, ast.Constant)
     assert default_value.value == "false"
+
+
+def test_real_launch_separates_motion_and_custom_activation():
+    source = REAL_LAUNCH.read_text()
+    assert "DeclareLaunchArgument('enable_custom'" in source
+    assert "'enable_motion': 'true'" in source
+    assert "'allow_custom': enable_custom" in source
+
+
+def test_real_bridge_contains_hardware_safety_guards():
+    bridge = (ROOT / "src/k1_control/k1_control/sdk_bridge_node.cpp").read_text()
+    assert "kPrepare" in bridge
+    assert "kCustom" in bridge
+    assert "kDamping" in bridge
+    assert "low_state_timeout_" in bridge
+    assert "command_timeout_" in bridge
+    assert "motor_state_serial" in bridge
+    assert "SERIAL" in bridge
+    assert "imu_pub_" in bridge
+    assert "effort_limit_[i]" in bridge
+    assert "enable_motion_" in bridge
+    assert "allow_custom_" in bridge

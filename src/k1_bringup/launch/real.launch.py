@@ -30,6 +30,7 @@ def generate_launch_description():
     control_freq = LaunchConfiguration('control_freq')
     enable_hardware = LaunchConfiguration('enable_hardware')
     enable_policy = LaunchConfiguration('enable_policy')
+    enable_custom = LaunchConfiguration('enable_custom')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -46,6 +47,8 @@ def generate_launch_description():
             description='Control loop frequency (Hz)'),
         DeclareLaunchArgument('enable_policy', default_value='false',
             description='Enable locomotion policy inference (requires PyTorch and a valid policy)'),
+        DeclareLaunchArgument('enable_custom', default_value='false',
+            description='Enable custom mode (requires additional configuration)'),
 
         # Safety warning
         LogInfo(msg=""),
@@ -74,6 +77,8 @@ def generate_launch_description():
                 'sdk_ip': sdk_ip,
                 'mode': 'real',  # tells control.launch.py to use sdk_bridge_node
                 'control_freq': control_freq,
+                'enable_motion': 'true',
+                'allow_custom': enable_custom,
             }.items(),
             condition=IfCondition(enable_hardware),
         ),
@@ -89,8 +94,8 @@ def generate_launch_description():
                 'control_freq': control_freq,
                 'command_type': 'k1_interfaces/JointCommand',
                 'imu_topic': 'imu',
-                'odom_topic': 'odom',
-                'input_mode': 'latest',
+                'odom_topic': '',
+                'action_scale': '1.0',
             }.items(),
             condition=IfCondition(enable_policy),
         ),

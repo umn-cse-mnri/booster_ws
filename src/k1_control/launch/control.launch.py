@@ -9,6 +9,8 @@ def launch_setup(context, *args, **kwargs):
     mode = LaunchConfiguration('mode').perform(context)
     sdk_ip = LaunchConfiguration('sdk_ip').perform(context)
     control_freq = LaunchConfiguration('control_freq').perform(context)
+    enable_motion = LaunchConfiguration('enable_motion').perform(context)
+    allow_custom = LaunchConfiguration('allow_custom').perform(context)
 
     if mode == 'real':
         bridge_node = Node(
@@ -21,6 +23,8 @@ def launch_setup(context, *args, **kwargs):
                 'robot_ns': robot_ns,
                 'sdk_ip': sdk_ip,
                 'control_freq': float(control_freq),
+                'enable_motion': enable_motion.lower() == 'true',
+                'allow_custom': allow_custom.lower() == 'true',
             }],
         )
     elif mode == 'mock':
@@ -57,5 +61,9 @@ def generate_launch_description():
             description='Robot SDK IP (real mode only)'),
         DeclareLaunchArgument('control_freq', default_value='50.0',
             description='Control loop frequency (Hz, real mode only)'),
+        DeclareLaunchArgument('enable_motion', default_value='false',
+            description='Enable explicit motion commands'),
+        DeclareLaunchArgument('allow_custom', default_value='false',
+            description='Allow custom mode operations'),
         OpaqueFunction(function=launch_setup),
     ])
