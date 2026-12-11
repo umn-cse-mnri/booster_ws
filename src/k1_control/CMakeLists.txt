@@ -12,6 +12,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(k1_interfaces REQUIRED)
 
 # Build the proprietary SDK bridge only when an SDK checkout and static library
@@ -54,6 +55,7 @@ if(IS_DIRECTORY "${BOOSTER_SDK_INCLUDE}" AND EXISTS "${BOOSTER_SDK_LIB}")
     rclcpp
     rclcpp_components
     sensor_msgs
+    geometry_msgs
     k1_interfaces
   )
 

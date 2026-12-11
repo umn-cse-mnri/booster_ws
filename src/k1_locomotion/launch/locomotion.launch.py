@@ -30,6 +30,9 @@ def generate_launch_description():
         'input_mode', default_value='latest',
         description="'latest' (50-dim blind policy) or 'stacked' (50x10 "
                     "history, distilled student policy)")
+    action_scale_arg = DeclareLaunchArgument(
+        'action_scale', default_value='1.0',
+        description='Radians added per policy action')
 
     robot_ns = LaunchConfiguration('robot_ns')
 
@@ -44,6 +47,7 @@ def generate_launch_description():
             'command_type': LaunchConfiguration('command_type'),
             'control_freq': LaunchConfiguration('control_freq'),
             'input_mode': LaunchConfiguration('input_mode'),
+            'action_scale': LaunchConfiguration('action_scale'),
         }]
     )
 
@@ -53,5 +57,6 @@ def generate_launch_description():
         command_type_arg,
         control_freq_arg,
         input_mode_arg,
+        action_scale_arg,
         locomotion_node,
     ])

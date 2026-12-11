@@ -43,3 +43,11 @@ hardware runbook**.
 
 Until those checks are complete, use simulation-only workflows in this
 workspace.
+
+## Implemented safeguards
+
+The SDK bridge now includes guarded mode requests, low-state and IMU publication,
+serial LowState/LowCmd defaults, watchdog-driven damping, measured-pose ramping,
+joint-limit clamping, and effort-limited gain control. Custom mode remains disabled
+unless explicitly requested. These changes are not yet verified on physical hardware;
+a successful ROS launch would not prove that a robot can be controlled safely.
