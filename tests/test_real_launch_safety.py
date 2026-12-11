@@ -114,3 +114,7 @@ def test_real_bridge_contains_hardware_safety_guards():
     assert "effort_limit_[i]" in bridge
     assert "enable_motion_" in bridge
     assert "allow_custom_" in bridge
+    assert "bridge_status_pub_" in bridge
+    assert "motion_allowed_pub_" in bridge
+    assert "fall_state_sub_" in bridge
+    assert "kTopicFallDown" in bridge
