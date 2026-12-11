@@ -18,6 +18,7 @@
 #include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <geometry_msgs/msg/quaternion.hpp>
+#include <geometry_msgs/msg/twist.hpp>
 
 #include <k1_interfaces/msg/joint_command.hpp>
 
@@ -61,9 +62,15 @@ public:
     command_timeout_ = declare_parameter<double>("command_timeout", 0.5);
     max_joint_velocity_ = declare_parameter<double>("max_joint_velocity", 1.0);
     enable_prepare_ = declare_parameter<bool>("enable_prepare", false);
+    commission_forward_limit_ = declare_parameter<double>("commission_forward_limit", 0.0);
+    commission_lateral_limit_ = declare_parameter<double>("commission_lateral_limit", 0.0);
+    commission_yaw_limit_ = declare_parameter<double>("commission_yaw_limit", 0.0);
 
     joint_state_pub_ = create_publisher<sensor_msgs::msg::JointState>("/" + ns_ + "/joint_states", 10);
     imu_pub_ = create_publisher<sensor_msgs::msg::Imu>("/" + ns_ + "/imu", 10);
+    cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+      "/" + ns_ + "/cmd_vel", 10,
+      [this](const geometry_msgs::msg::Twist::SharedPtr msg) { commissionCmdVelCallback(msg); });
     joint_cmd_sub_ = create_subscription<k1_interfaces::msg::JointCommand>(
       "/" + ns_ + "/joint_commands", 10,
       [this](const k1_interfaces::msg::JointCommand::SharedPtr msg) { jointCmdCallback(msg); });
@@ -203,6 +210,24 @@ private:
   {
     lower_limit_[static_cast<size_t>(index)] = lower;
     upper_limit_[static_cast<size_t>(index)] = upper;
+  }
+
+  void commissionCmdVelCallback(const geometry_msgs::msg::Twist::SharedPtr msg)
+  {
+    const float vx = static_cast<float>(msg->linear.x);
+    const float vy = static_cast<float>(msg->linear.y);
+    const float wz = static_cast<float>(msg->angular.z);
+    const bool finite = std::isfinite(vx) && std::isfinite(vy) && std::isfinite(wz);
+    const bool within = finite
+      && std::abs(vx) <= commission_forward_limit_
+      && std::abs(vy) <= commission_lateral_limit_
+      && std::abs(wz) <= commission_yaw_limit_;
+    commission_command_allowed_ = within;
+    if (!within) {
+      RCLCPP_ERROR(get_logger(),
+        "Commission velocity blocked: vx=%.3g vy=%.3g wz=%.3g limits=[%.3g,%.3g,%.3g]",
+        vx, vy, wz, commission_forward_limit_, commission_lateral_limit_, commission_yaw_limit_);
+    }
   }
 
   void jointCmdCallback(const k1_interfaces::msg::JointCommand::SharedPtr msg)
@@ -411,7 +436,8 @@ private:
     const bool command_fresh = command_age.has_value() &&
       now - *command_age <= std::chrono::duration<double>(command_timeout_);
 
-    if (!low_state_fresh || !measured_pose_ready_ || !command_fresh || projected_gravity_z_ > -0.5f) {
+    if (!low_state_fresh || !measured_pose_ready_ || !command_fresh || projected_gravity_z_ > -0.5f ||
+        (allow_custom_ && !commission_command_allowed_)) {
       publishHold(false);
       requestSafeDamping();
       return;
@@ -440,11 +466,15 @@ private:
   double max_joint_velocity_{1.0};
   bool enable_motion_{false}, allow_custom_{false}, use_serial_state_{true}, use_serial_command_{true}, enable_prepare_{false};
 
+  double commission_forward_limit_{0.0}, commission_lateral_limit_{0.0}, commission_yaw_limit_{0.0};
+  bool commission_command_allowed_{true};
+
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
   rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr bridge_status_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr motion_allowed_pub_;
   rclcpp::Subscription<k1_interfaces::msg::JointCommand>::SharedPtr joint_cmd_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_sub_;
   rclcpp::TimerBase::SharedPtr control_timer_;
   rclcpp::TimerBase::SharedPtr status_timer_;
 

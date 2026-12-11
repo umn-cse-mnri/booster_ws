@@ -34,6 +34,9 @@ def generate_launch_description():
     enable_motion = LaunchConfiguration('enable_motion')
     enable_prepare = LaunchConfiguration('enable_prepare')
     monitor_policy = LaunchConfiguration('monitor_policy')
+    commission_forward_limit = LaunchConfiguration('commission_forward_limit')
+    commission_lateral_limit = LaunchConfiguration('commission_lateral_limit')
+    commission_yaw_limit = LaunchConfiguration('commission_yaw_limit')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -58,6 +61,12 @@ def generate_launch_description():
             description='Enable the vendor Prepare mode transition'),
         DeclareLaunchArgument('monitor_policy', default_value='false',
             description='Run policy inference without publishing joint_commands'),
+        DeclareLaunchArgument('commission_forward_limit', default_value='0.0',
+            description='Maximum commissioned forward velocity'),
+        DeclareLaunchArgument('commission_lateral_limit', default_value='0.0',
+            description='Maximum commissioned lateral velocity'),
+        DeclareLaunchArgument('commission_yaw_limit', default_value='0.0',
+            description='Maximum commissioned yaw velocity'),
 
         # Safety warning
         LogInfo(msg=""),
@@ -89,6 +98,9 @@ def generate_launch_description():
                 'enable_motion': enable_motion,
                 'allow_custom': enable_custom,
                 'enable_prepare': enable_prepare,
+                'commission_forward_limit': commission_forward_limit,
+                'commission_lateral_limit': commission_lateral_limit,
+                'commission_yaw_limit': commission_yaw_limit,
             }.items(),
             condition=IfCondition(enable_hardware),
         ),
