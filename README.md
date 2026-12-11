@@ -250,6 +250,7 @@ saturation, which a pass/fail boolean conceals.
 ## Docs
 
 - `guide_real.md` — **real-robot deployment status** (current workspace is not hardware-validated)
+- [`docs/real_robot_launch_validation.md`](docs/real_robot_launch_validation.md) — **prudent staged plan** from offline validation through supervised real-robot commissioning
 - [`docs/k1m.md`](docs/k1m.md) — **video/text → K1 motion workflow** (pipeline, install, GVHMR-on-GB10 notes, known gaps)
 - [`docs/k1_ros_deployment_plan.md`](docs/k1_ros_deployment_plan.md) — **RL policy → real robot ROS 2** research notes, open questions, and blockers (not an operational runbook)
 - `docs/vr_teleop_k1_plan.md` — **Quest 3 VR teleop** (architecture, gantry, DDS/Cyclone, RTF, next steps)
