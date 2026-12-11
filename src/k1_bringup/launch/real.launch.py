@@ -33,6 +33,7 @@ def generate_launch_description():
     enable_custom = LaunchConfiguration('enable_custom')
     enable_motion = LaunchConfiguration('enable_motion')
     enable_prepare = LaunchConfiguration('enable_prepare')
+    monitor_policy = LaunchConfiguration('monitor_policy')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -55,6 +56,8 @@ def generate_launch_description():
             description='Enable low-level motion commands (requires enable_hardware=true)'),
         DeclareLaunchArgument('enable_prepare', default_value='false',
             description='Enable the vendor Prepare mode transition'),
+        DeclareLaunchArgument('monitor_policy', default_value='false',
+            description='Run policy inference without publishing joint_commands'),
 
         # Safety warning
         LogInfo(msg=""),
@@ -103,6 +106,7 @@ def generate_launch_description():
                 'imu_topic': 'imu',
                 'odom_topic': '',
                 'action_scale': '1.0',
+                'monitor_targets_only': monitor_policy,
             }.items(),
             condition=IfCondition(enable_policy),
         ),
