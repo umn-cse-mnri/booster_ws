@@ -41,7 +41,7 @@ LEG_JOINTS = [
 ]
 
 DEFAULT_LEG_POS = np.zeros(12, dtype=np.float32)
-ACTION_SCALE = 0.25
+ACTION_SCALE = 1.0
 # 48 proprioception + 2-dim gait phase clock — same contract as
 # k1_velocity/tasks/velocity/gait_clock.py and locomotion_node.OBS_DIM.
 OBS_DIM = 50
@@ -72,6 +72,19 @@ def load_policy(path):
     if not os.path.isfile(path):
         ws = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         path = os.path.join(ws, path)
+    manifest_path = os.path.splitext(path)[0] + ".yaml"
+    if not os.path.isfile(manifest_path):
+        raise RuntimeError(f"missing deployment manifest: {manifest_path}")
+    import yaml
+    with open(manifest_path, "r", encoding="utf-8") as stream:
+        manifest = yaml.safe_load(stream) or {}
+    if manifest.get("artifact_status") != "ready":
+        raise RuntimeError(f"policy deployment blocked: {manifest_path}")
+    manifest_scale = manifest.get("action_scale")
+    if manifest_scale is not None and abs(float(manifest_scale) - ACTION_SCALE) > 1e-6:
+        raise RuntimeError(
+            f"ACTION_SCALE mismatch: MuJoCo={ACTION_SCALE} manifest={manifest_scale}")
+
     policy = torch.jit.load(path, map_location="cpu")
     policy.eval()
     # Verify

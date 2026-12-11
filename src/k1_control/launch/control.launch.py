@@ -11,6 +11,7 @@ def launch_setup(context, *args, **kwargs):
     control_freq = LaunchConfiguration('control_freq').perform(context)
     enable_motion = LaunchConfiguration('enable_motion').perform(context)
     allow_custom = LaunchConfiguration('allow_custom').perform(context)
+    enable_prepare = LaunchConfiguration('enable_prepare').perform(context)
 
     if mode == 'real':
         bridge_node = Node(
@@ -25,6 +26,7 @@ def launch_setup(context, *args, **kwargs):
                 'control_freq': float(control_freq),
                 'enable_motion': enable_motion.lower() == 'true',
                 'allow_custom': allow_custom.lower() == 'true',
+                'enable_prepare': enable_prepare.lower() == 'true',
             }],
         )
     elif mode == 'mock':
@@ -65,5 +67,7 @@ def generate_launch_description():
             description='Enable explicit motion commands'),
         DeclareLaunchArgument('allow_custom', default_value='false',
             description='Allow custom mode operations'),
+        DeclareLaunchArgument('enable_prepare', default_value='false',
+            description='Enable the vendor Prepare mode transition'),
         OpaqueFunction(function=launch_setup),
     ])

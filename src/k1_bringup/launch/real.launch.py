@@ -32,6 +32,7 @@ def generate_launch_description():
     enable_policy = LaunchConfiguration('enable_policy')
     enable_custom = LaunchConfiguration('enable_custom')
     enable_motion = LaunchConfiguration('enable_motion')
+    enable_prepare = LaunchConfiguration('enable_prepare')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -52,6 +53,8 @@ def generate_launch_description():
             description='Enable custom mode (requires additional configuration)'),
         DeclareLaunchArgument('enable_motion', default_value='false',
             description='Enable low-level motion commands (requires enable_hardware=true)'),
+        DeclareLaunchArgument('enable_prepare', default_value='false',
+            description='Enable the vendor Prepare mode transition'),
 
         # Safety warning
         LogInfo(msg=""),
@@ -82,6 +85,7 @@ def generate_launch_description():
                 'control_freq': control_freq,
                 'enable_motion': enable_motion,
                 'allow_custom': enable_custom,
+                'enable_prepare': enable_prepare,
             }.items(),
             condition=IfCondition(enable_hardware),
         ),

@@ -15,6 +15,8 @@
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
+#include <std_msgs/msg/bool.hpp>
+#include <std_msgs/msg/string.hpp>
 #include <geometry_msgs/msg/quaternion.hpp>
 
 #include <k1_interfaces/msg/joint_command.hpp>
@@ -23,6 +25,7 @@
 #include <booster/idl/b1/LowState.h>
 #include <booster/idl/b1/MotorCmd.h>
 #include <booster/idl/b1/MotorState.h>
+#include <booster/idl/b1/FallDownState.h>
 #include <booster/robot/b1/b1_api_const.hpp>
 #include <booster/robot/b1/b1_loco_api.hpp>
 #include <booster/robot/b1/b1_loco_client.hpp>
@@ -35,6 +38,7 @@ using booster::robot::b1::JointIndexK1;
 using booster::robot::b1::kJointCntK1;
 using booster::robot::b1::kTopicJointCtrl;
 using booster::robot::b1::kTopicLowState;
+using booster::robot::b1::kTopicFallDown;
 
 namespace k1_control
 {
@@ -56,12 +60,16 @@ public:
     low_state_timeout_ = declare_parameter<double>("low_state_timeout", 0.2);
     command_timeout_ = declare_parameter<double>("command_timeout", 0.5);
     max_joint_velocity_ = declare_parameter<double>("max_joint_velocity", 1.0);
+    enable_prepare_ = declare_parameter<bool>("enable_prepare", false);
 
     joint_state_pub_ = create_publisher<sensor_msgs::msg::JointState>("/" + ns_ + "/joint_states", 10);
     imu_pub_ = create_publisher<sensor_msgs::msg::Imu>("/" + ns_ + "/imu", 10);
     joint_cmd_sub_ = create_subscription<k1_interfaces::msg::JointCommand>(
       "/" + ns_ + "/joint_commands", 10,
       [this](const k1_interfaces::msg::JointCommand::SharedPtr msg) { jointCmdCallback(msg); });
+
+    bridge_status_pub_ = create_publisher<std_msgs::msg::String>("/" + ns_ + "/bridge_status", 10);
+    motion_allowed_pub_ = create_publisher<std_msgs::msg::Bool>("/" + ns_ + "/bridge_motion_allowed", 10);
 
     booster::robot::ChannelFactory::Instance()->Init(0, network_interface_);
     loco_client_ = std::make_unique<booster::robot::b1::B1LocoClient>();
@@ -70,6 +78,9 @@ public:
     low_state_sub_ = std::make_shared<booster::robot::ChannelSubscriber<booster_interface::msg::LowState>>(kTopicLowState);
     low_state_sub_->InitChannel(
       [this](const void * msg) { lowStateCallback(static_cast<const booster_interface::msg::LowState *>(msg)); });
+    fall_state_sub_ = std::make_shared<booster::robot::ChannelSubscriber<booster_interface::msg::FallDownState>>(kTopicFallDown);
+    fall_state_sub_->InitChannel(
+      [this](const void * msg) { fallStateCallback(static_cast<const booster_interface::msg::FallDownState *>(msg)); });
 
     low_cmd_msg_.cmd_type(use_serial_command_
       ? booster_interface::msg::CmdType::SERIAL
@@ -85,9 +96,11 @@ public:
     control_timer_ = create_wall_timer(
       std::chrono::duration<double>(control_dt_),
       [this]() { controlLoop(); });
+    status_timer_ = create_wall_timer(
+      1s, [this]() { publishStatus(); });
 
     // Safe default: enter Prepare only. Custom must be explicitly enabled.
-    if (enable_motion_) {
+    if (enable_prepare_) {
       const int32_t rc = loco_client_->ChangeMode(booster::robot::RobotMode::kPrepare);
       RCLCPP_WARN(get_logger(), "Requested Prepare mode (ChangeMode rc=%d)", rc);
     }
@@ -266,11 +279,117 @@ private:
     imu_pub_->publish(imu);
   }
 
+  void fallStateCallback(const booster_interface::msg::FallDownState * msg)
+  {
+    if (!msg) return;
+    fall_state_received_at_ = std::chrono::steady_clock::now();
+    fall_state_ = static_cast<int>(msg->fall_down_state());
+  }
+
+  static std::string modeName(booster::robot::RobotMode mode)
+  {
+    switch (mode) {
+      case booster::robot::RobotMode::kDamping: return "damping";
+      case booster::robot::RobotMode::kPrepare: return "prepare";
+      case booster::robot::RobotMode::kWalking: return "walking";
+      case booster::robot::RobotMode::kCustom: return "custom";
+      case booster::robot::RobotMode::kSoccer: return "soccer";
+      default: return "unknown";
+    }
+  }
+
+  static std::string fallName(int state)
+  {
+    switch (state) {
+      case booster_interface::msg::IS_READY: return "ready";
+      case booster_interface::msg::IS_FALLING: return "falling";
+      case booster_interface::msg::HAS_FALLEN: return "fallen";
+      case booster_interface::msg::IS_GETTING_UP: return "getting_up";
+      default: return "unknown";
+    }
+  }
+
+  void publishStatus()
+  {
+    const auto now = std::chrono::steady_clock::now();
+    const bool low_state_fresh = low_state_received_at_.has_value() &&
+      now - *low_state_received_at_ <= std::chrono::duration<double>(low_state_timeout_);
+
+    std::string reported_mode = "unknown";
+    if (loco_client_) {
+      booster::robot::b1::GetStatusResponse status;
+      if (loco_client_->GetStatus(status) == 0) {
+        reported_mode = modeName(status.current_mode_);
+        prepare_confirmed_ = status.current_mode_ == booster::robot::RobotMode::kPrepare;
+        if (prepare_confirmed_ && !prepare_ramp_started_at_.has_value()) {
+          prepare_ramp_started_at_ = std::chrono::steady_clock::now();
+          ramp_start_pos_ = last_pos_;
+        }
+      }
+    }
+
+    const bool motion_allowed = enable_motion_ && low_state_fresh && measured_pose_ready_ &&
+      projected_gravity_z_ <= -0.5f && fall_state_ == booster_interface::msg::IS_READY;
+
+    std_msgs::msg::String status_msg;
+    status_msg.data = "motion=" + std::string(enable_motion_ ? "enabled" : "disabled")
+      + " custom=" + std::string(allow_custom_ ? "allowed" : "blocked")
+      + " low_state=" + std::string(low_state_fresh ? "fresh" : "stale")
+      + " posture=" + (projected_gravity_z_ <= -0.5f ? std::string("upright") : std::string("tilted") )
+      + " fall=" + fallName(fall_state_)
+      + " mode=" + reported_mode
+      + " prepare=" + std::string(prepare_confirmed_ ? "confirmed" : "unconfirmed");
+    bridge_status_pub_->publish(status_msg);
+
+    std_msgs::msg::Bool allowed_msg;
+    allowed_msg.data = motion_allowed;
+    motion_allowed_pub_->publish(allowed_msg);
+
+    if (!enable_motion_ && !low_state_fresh) {
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000,
+        "State-only bridge: low_state is stale or unavailable");
+    }
+  }
+
   void requestSafeDamping()
   {
     if (!loco_client_ || !enable_motion_) return;
     const int32_t rc = loco_client_->ChangeMode(booster::robot::RobotMode::kDamping);
     RCLCPP_ERROR(get_logger(), "Safety abort: requested Damping (ChangeMode rc=%d)", rc);
+  }
+
+  void rampToPreparePose()
+  {
+    if (!prepare_confirmed_ || !prepare_ramp_started_at_.has_value()) return;
+    const auto elapsed = std::chrono::steady_clock::now() - *prepare_ramp_started_at_;
+    const float alpha = std::clamp(std::chrono::duration<float>(elapsed).count() / 1.0f, 0.0f, 1.0f);
+    for (size_t i = 0; i < kJointCntK1; ++i) {
+      last_pos_[i] = ramp_start_pos_[i] * (1.0f - alpha) + prepare_pose_[i] * alpha;
+    }
+  }
+
+  void publishHold(bool policy_enabled)
+  {
+    for (size_t i = 0; i < kJointCntK1; ++i) {
+      float cmd_pos = policy_enabled && has_target_[i] ? target_pos_[i] : last_pos_[i];
+      const float max_delta = static_cast<float>(max_joint_velocity_ * control_dt_);
+      const float delta = std::clamp(cmd_pos - last_pos_[i], -max_delta, max_delta);
+      const float next_pos = std::clamp(last_pos_[i] + delta,
+                                        lower_limit_[i], upper_limit_[i]);
+      last_pos_[i] = next_pos;
+
+      low_cmd_msg_.motor_cmd()[i].q(next_pos);
+      low_cmd_msg_.motor_cmd()[i].dq(0.0f);
+      low_cmd_msg_.motor_cmd()[i].kp(policy_enabled ? kp_map_[i] : 0.0f);
+      low_cmd_msg_.motor_cmd()[i].kd(policy_enabled ? kd_map_[i] : 0.0f);
+      const float torque = policy_enabled
+        ? kp_map_[i] * (next_pos - measured_pos_[i]) - kd_map_[i] * measured_vel_[i]
+        : 0.0f;
+      low_cmd_msg_.motor_cmd()[i].tau(std::clamp(torque, -effort_limit_[i], effort_limit_[i]));
+      low_cmd_msg_.motor_cmd()[i].weight(policy_enabled ? 1.0f : 0.0f);
+      low_cmd_msg_.motor_cmd()[i].mode(0x01);
+    }
+    if (enable_motion_) low_cmd_pub_->Write(&low_cmd_msg_);
   }
 
   void controlLoop()
@@ -298,6 +417,14 @@ private:
       return;
     }
 
+    if (enable_prepare_) {
+      rampToPreparePose();
+      if (!prepare_confirmed_ && !allow_custom_) {
+        publishHold(false);
+        return;
+      }
+    }
+
     if (allow_custom_) {
       booster::robot::b1::GetModeResponse response;
       if (loco_client_->GetMode(response) == 0 && response.mode_ != booster::robot::RobotMode::kCustom) {
@@ -308,43 +435,23 @@ private:
     publishHold(true);
   }
 
-  void publishHold(bool policy_enabled)
-  {
-    for (size_t i = 0; i < kJointCntK1; ++i) {
-      float cmd_pos = policy_enabled && has_target_[i] ? target_pos_[i] : last_pos_[i];
-      const float max_delta = static_cast<float>(max_joint_velocity_ * control_dt_);
-      const float delta = std::clamp(cmd_pos - last_pos_[i], -max_delta, max_delta);
-      const float next_pos = std::clamp(last_pos_[i] + delta,
-                                        lower_limit_[i], upper_limit_[i]);
-      last_pos_[i] = next_pos;
-
-      low_cmd_msg_.motor_cmd()[i].q(next_pos);
-      low_cmd_msg_.motor_cmd()[i].dq(0.0f);
-      low_cmd_msg_.motor_cmd()[i].kp(policy_enabled ? kp_map_[i] : 0.0f);
-      low_cmd_msg_.motor_cmd()[i].kd(policy_enabled ? kd_map_[i] : 0.0f);
-      const float torque = policy_enabled
-        ? kp_map_[i] * (next_pos - measured_pos_[i]) - kd_map_[i] * measured_vel_[i]
-        : 0.0f;
-      low_cmd_msg_.motor_cmd()[i].tau(std::clamp(torque, -effort_limit_[i], effort_limit_[i]));
-      low_cmd_msg_.motor_cmd()[i].weight(policy_enabled ? 1.0f : 0.0f);
-      low_cmd_msg_.motor_cmd()[i].mode(0x01);
-    }
-    if (enable_motion_) low_cmd_pub_->Write(&low_cmd_msg_);
-  }
-
   std::string ns_, sdk_ip_, network_interface_;
   double control_freq_{50.0}, control_dt_{0.02}, low_state_timeout_{0.2}, command_timeout_{0.5};
   double max_joint_velocity_{1.0};
-  bool enable_motion_{false}, allow_custom_{false}, use_serial_state_{true}, use_serial_command_{true};
+  bool enable_motion_{false}, allow_custom_{false}, use_serial_state_{true}, use_serial_command_{true}, enable_prepare_{false};
 
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
   rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_pub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr bridge_status_pub_;
+  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr motion_allowed_pub_;
   rclcpp::Subscription<k1_interfaces::msg::JointCommand>::SharedPtr joint_cmd_sub_;
   rclcpp::TimerBase::SharedPtr control_timer_;
+  rclcpp::TimerBase::SharedPtr status_timer_;
 
   std::unique_ptr<booster::robot::b1::B1LocoClient> loco_client_;
   std::shared_ptr<booster::robot::ChannelPublisher<booster_interface::msg::LowCmd>> low_cmd_pub_;
   std::shared_ptr<booster::robot::ChannelSubscriber<booster_interface::msg::LowState>> low_state_sub_;
+  std::shared_ptr<booster::robot::ChannelSubscriber<booster_interface::msg::FallDownState>> fall_state_sub_;
   booster_interface::msg::LowCmd low_cmd_msg_;
 
   std::unordered_map<std::string, uint8_t> joint_map_;
@@ -354,8 +461,15 @@ private:
   std::array<bool, kJointCntK1> has_target_{};
   std::mutex command_mutex_;
   std::optional<std::chrono::steady_clock::time_point> low_state_received_at_, command_received_at_;
+  std::optional<std::chrono::steady_clock::time_point> fall_state_received_at_;
   bool measured_pose_ready_{false};
   float projected_gravity_z_{-1.0f};
+  int fall_state_{booster_interface::msg::IS_READY};
+
+  std::array<float, kJointCntK1> prepare_pose_;
+  bool prepare_confirmed_{false};
+  std::optional<std::chrono::steady_clock::time_point> prepare_ramp_started_at_;
+  std::array<float, kJointCntK1> ramp_start_pos_;
 };
 
 }  // namespace k1_control
