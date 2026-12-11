@@ -23,6 +23,6 @@ source install/setup.bash
 
 python3 -m pytest -q tests/test_control_mock_contract.py \
   tests/test_control_safety_model.py tests/test_real_launch_safety.py \
-  src/k1_locomotion/test/test_locomotion_node.py
+  tests/test_policy_deployment_gate.py tests/test_policy_rollout_gate.py
 
 echo "Validation complete: ROS build and deployment Python tests passed."
