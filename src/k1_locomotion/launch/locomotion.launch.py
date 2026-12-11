@@ -33,6 +33,9 @@ def generate_launch_description():
     action_scale_arg = DeclareLaunchArgument(
         'action_scale', default_value='1.0',
         description='Radians added per policy action')
+    monitor_targets_arg = DeclareLaunchArgument(
+        'monitor_targets_only', default_value='false',
+        description='Run policy and publish /policy_targets without /joint_commands')
 
     robot_ns = LaunchConfiguration('robot_ns')
 
@@ -48,6 +51,7 @@ def generate_launch_description():
             'control_freq': LaunchConfiguration('control_freq'),
             'input_mode': LaunchConfiguration('input_mode'),
             'action_scale': LaunchConfiguration('action_scale'),
+            'monitor_targets_only': LaunchConfiguration('monitor_targets_only'),
         }]
     )
 
@@ -58,5 +62,6 @@ def generate_launch_description():
         control_freq_arg,
         input_mode_arg,
         action_scale_arg,
+        monitor_targets_arg,
         locomotion_node,
     ])

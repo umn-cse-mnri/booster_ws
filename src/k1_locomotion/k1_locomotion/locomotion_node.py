@@ -144,6 +144,9 @@ class LocomotionNode(Node):
                                   if self._input_mode == 'stacked' else OBS_DIM)
         publish_obs_debug = bool(
             self.declare_parameter('publish_obs_debug', True).value)
+        self._monitor_targets_only = bool(
+            self.declare_parameter('monitor_targets_only', False).value)
+        self._supervisor_stop = False
 
         self._lock = threading.Lock()
         self._pref = f'/{self._ns}'
@@ -180,6 +183,9 @@ class LocomotionNode(Node):
                                  self._js_cb, sensor_qos)
         self.create_subscription(Twist, f'{self._pref}/cmd_vel',
                                  self._cmd_cb, 10)
+        from std_msgs.msg import Bool
+        self.create_subscription(Bool, f'{self._pref}/supervisor_stop',
+                                 self._supervisor_stop_cb, 10)
         if imu_topic:
             from sensor_msgs.msg import Imu
             self.create_subscription(Imu, f'{self._pref}/{imu_topic.strip("/")}',
@@ -198,6 +204,8 @@ class LocomotionNode(Node):
             raise ValueError(f'unknown command_type: {command_type!r}')
         self._cmd_pub = self.create_publisher(cmd_msg_type,
                                               f'{self._pref}/joint_commands', 10)
+        self._target_pub = self.create_publisher(JointCommand,
+                                                 f'{self._pref}/policy_targets', 10)
         self._obs_pub = (self.create_publisher(PolicyObs,
                                                f'{self._pref}/policy_obs', 10)
                          if publish_obs_debug else None)
@@ -354,6 +362,10 @@ class LocomotionNode(Node):
             self._history[:-1] = self._history[1:]
             self._history[-1] = obs
 
+        if self._supervisor_stop:
+            self._warn_once('supervisor_stop',
+                            'supervisor stop latched - withholding policy outputs')
+            return
         if js_stale:
             # No feedback -> do not command blind. Hold off until states return.
             self._warn_once('js', f'no joint_states for > {self._js_timeout}s '
@@ -381,7 +393,10 @@ class LocomotionNode(Node):
             targets = DEFAULT_LEG_POS + self._action_scale * action
 
         msg = self._cmd_msg(targets)
-        self._cmd_pub.publish(msg)
+        if self._monitor_targets_only:
+            self._target_pub.publish(msg)
+        else:
+            self._cmd_pub.publish(msg)
         if self._obs_pub is not None:
             self._publish_obs()
 
@@ -408,6 +423,21 @@ class LocomotionNode(Node):
             m.history_len = self._history.shape[0]
             m.obs_dim = OBS_DIM
         self._obs_pub.publish(m)
+
+    def _supervisor_stop_cb(self, msg):
+        if msg.data:
+            with self._lock:
+                self._supervisor_stop = True
+
+        if self._supervisor_stop:
+            self.get_logger().warn('supervisor stop received - halting')
+            with self._lock:
+                self._cmd_vel.fill(0.0)
+                self._last_action.fill(0.0)
+                self._history.fill(0.0)
+                self._phase = 0.0
+                self._js_stamp = None
+                self._cmd_stamp = None
 
 
 def main(args=None):

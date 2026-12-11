@@ -121,3 +121,13 @@ def test_real_bridge_contains_hardware_safety_guards():
     assert "enable_prepare_" in bridge
     assert "prepare_confirmed_" in bridge
     assert "prepare=" in bridge
+
+
+def test_real_launch_supports_policy_target_monitoring():
+    locomotion = (ROOT / "src/k1_locomotion/k1_locomotion/locomotion_node.py").read_text()
+    launch = (ROOT / "src/k1_bringup/launch/real.launch.py").read_text()
+
+    assert "monitor_targets_only" in locomotion
+    assert "policy_targets" in locomotion
+    assert "supervisor_stop" in locomotion
+    assert "DeclareLaunchArgument('monitor_policy'" in launch
