@@ -31,6 +31,7 @@ def generate_launch_description():
     enable_hardware = LaunchConfiguration('enable_hardware')
     enable_policy = LaunchConfiguration('enable_policy')
     enable_custom = LaunchConfiguration('enable_custom')
+    enable_motion = LaunchConfiguration('enable_motion')
 
     return LaunchDescription([
         DeclareLaunchArgument('robot_ns', default_value='k1_0',
@@ -49,6 +50,8 @@ def generate_launch_description():
             description='Enable locomotion policy inference (requires PyTorch and a valid policy)'),
         DeclareLaunchArgument('enable_custom', default_value='false',
             description='Enable custom mode (requires additional configuration)'),
+        DeclareLaunchArgument('enable_motion', default_value='false',
+            description='Enable low-level motion commands (requires enable_hardware=true)'),
 
         # Safety warning
         LogInfo(msg=""),
@@ -77,7 +80,7 @@ def generate_launch_description():
                 'sdk_ip': sdk_ip,
                 'mode': 'real',  # tells control.launch.py to use sdk_bridge_node
                 'control_freq': control_freq,
-                'enable_motion': 'true',
+                'enable_motion': enable_motion,
                 'allow_custom': enable_custom,
             }.items(),
             condition=IfCondition(enable_hardware),
